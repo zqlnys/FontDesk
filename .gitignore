@@ -1,0 +1,15 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.suo
+*.pdb
+*.tmp
+*.log
+*.pem
+*.pfx
+.env
+.env.*
+catalog.xml
+original-fonts.xml

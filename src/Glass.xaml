@@ -1,0 +1,79 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <LinearGradientBrush x:Key="WindowGlass" StartPoint="0,0" EndPoint="1,0.96">
+  <GradientStop Color="#FFF4F6F9" Offset="0" /><GradientStop Color="#FFF2F5F9" Offset=".50" /><GradientStop Color="#FFF0F4F8" Offset="1" />
+ </LinearGradientBrush>
+ <LinearGradientBrush x:Key="PanelGlass" StartPoint="0,0" EndPoint=".7,1">
+  <GradientStop Color="#FFFFFFFF" Offset="0" /><GradientStop Color="#FFF9FBFD" Offset="1" />
+ </LinearGradientBrush>
+ <LinearGradientBrush x:Key="RailGlass" StartPoint="0,0" EndPoint=".35,1">
+  <GradientStop Color="#60B8CCDC" Offset="0" /><GradientStop Color="#66C4D5E3" Offset=".52" /><GradientStop Color="#78DDE8F0" Offset="1" />
+ </LinearGradientBrush>
+ <LinearGradientBrush x:Key="ActiveGlass" StartPoint=".4,0" EndPoint=".6,1">
+  <GradientStop Color="#EDFFFFFF" Offset="0" /><GradientStop Color="#C5F0F6FD" Offset="1" />
+ </LinearGradientBrush>
+ <LinearGradientBrush x:Key="SampleGlass" StartPoint="0,0" EndPoint="1,1">
+  <GradientStop Color="#FFF8FAFD" Offset="0" /><GradientStop Color="#FFF3F7FB" Offset=".6" /><GradientStop Color="#FFF0F5FA" Offset="1" />
+ </LinearGradientBrush>
+ <Style TargetType="Button">
+  <Setter Property="Background" Value="#BFFFFFFF" /><Setter Property="Foreground" Value="#303840" /><Setter Property="BorderBrush" Value="#4C838D99" /><Setter Property="BorderThickness" Value="1" />
+  <Setter Property="Padding" Value="16,8" /><Setter Property="Cursor" Value="Hand" /><Setter Property="VerticalContentAlignment" Value="Center" />
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+   <Border x:Name="edge" CornerRadius="5" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+    <Grid><Border x:Name="over" CornerRadius="5" Background="#00FFFFFF" /><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}" RecognizesAccessKey="True" /></Grid>
+   </Border>
+   <ControlTemplate.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="over" Property="Background" Value="#48FFFFFF" /></Trigger>
+    <Trigger Property="IsPressed" Value="True"><Setter TargetName="over" Property="Background" Value="#31619DC3" /></Trigger>
+    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="edge" Property="BorderBrush" Value="#3578A0" /></Trigger>
+    <Trigger Property="IsEnabled" Value="False"><Setter TargetName="edge" Property="Opacity" Value=".48" /></Trigger>
+   </ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style x:Key="Chip" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+  <Setter Property="Background" Value="Transparent" /><Setter Property="BorderBrush" Value="Transparent" /><Setter Property="Padding" Value="14,2" /><Setter Property="FontSize" Value="13" /><Setter Property="Height" Value="32" />
+ </Style>
+ <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="#FFE0ECF8" /><Setter Property="Foreground" Value="#385B7C" /><Setter Property="BorderBrush" Value="#FFCDDEEF" /><Setter Property="FontWeight" Value="Normal" /></Style>
+ <Style x:Key="Quiet" TargetType="Button" BasedOn="{StaticResource Chip}"><Setter Property="FontSize" Value="12" /><Setter Property="Padding" Value="8,2" /></Style>
+ <Style x:Key="GlassPanel" TargetType="Border"><Setter Property="CornerRadius" Value="8" /><Setter Property="Background" Value="{StaticResource PanelGlass}" /><Setter Property="BorderThickness" Value="1" /><Setter Property="BorderBrush" Value="#5AA3ADBA" /></Style>
+ <Style x:Key="Rail" TargetType="Border"><Setter Property="CornerRadius" Value="40" /><Setter Property="Padding" Value="3" /><Setter Property="Background" Value="{StaticResource RailGlass}" /><Setter Property="BorderThickness" Value="1" /><Setter Property="BorderBrush" Value="#95F3FBFF" /></Style>
+ <Style x:Key="Indicator" TargetType="Border"><Setter Property="CornerRadius" Value="40" /><Setter Property="Background" Value="{StaticResource ActiveGlass}" /><Setter Property="BorderBrush" Value="#CAFFFFFF" /><Setter Property="BorderThickness" Value="1" /><Setter Property="IsHitTestVisible" Value="False" /></Style>
+ <Style TargetType="TextBox"><Setter Property="Background" Value="#AFFFFFFF" /><Setter Property="BorderBrush" Value="#8EABB7C3" /><Setter Property="Foreground" Value="#242F3B" />
+  <Setter Property="BorderThickness" Value="1" /><Setter Property="Padding" Value="11,6" /><Setter Property="SelectionBrush" Value="#A8A6CBE4" />
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
+   <Border x:Name="Field" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5">
+    <Grid Margin="{TemplateBinding Padding}"><TextBlock x:Name="Hint" Text="{TemplateBinding Tag}" Foreground="#77838F" IsHitTestVisible="False" Visibility="Collapsed" VerticalAlignment="Center" /><ScrollViewer x:Name="PART_ContentHost" /></Grid>
+   </Border><ControlTemplate.Triggers><Trigger Property="Text" Value=""><Setter TargetName="Hint" Property="Visibility" Value="Visible" /></Trigger>
+   <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Field" Property="BorderBrush" Value="#9974A8C8" />
+<Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Field" Storyboard.TargetProperty="Opacity" From=".74" To="1" Duration="0:0:0.16" /></Storyboard></BeginStoryboard></Trigger.EnterActions></Trigger></ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style TargetType="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch" /><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+  <Border x:Name="row" Margin="1,1" Padding="12,8" CornerRadius="5" Background="Transparent" BorderThickness="1" BorderBrush="Transparent"><ContentPresenter /></Border>
+  <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="row" Property="Background" Value="#88E6ECF3" /></Trigger>
+   <Trigger Property="IsSelected" Value="True"><Setter TargetName="row" Property="Background" Value="#A8DFEAF4" /><Setter TargetName="row" Property="BorderBrush" Value="#004F86B0" /><Setter Property="Foreground" Value="#263C50" /></Trigger></ControlTemplate.Triggers>
+ </ControlTemplate></Setter.Value></Setter></Style>
+ <Style TargetType="ScrollBar"><Setter Property="Width" Value="7" /><Setter Property="MinWidth" Value="7" /><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+  <Track x:Name="PART_Track" IsDirectionReversed="True" Orientation="{TemplateBinding Orientation}">
+   <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False" /></Track.DecreaseRepeatButton>
+   <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Margin="1,1" Background="#737898AF" CornerRadius="4" /></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+   <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False" /></Track.IncreaseRepeatButton>
+  </Track></ControlTemplate></Setter.Value></Setter></Style>
+ <Style x:Key="Navigation" TargetType="Button" BasedOn="{StaticResource Chip}">
+ <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+ <Border x:Name="nav" Background="Transparent" CornerRadius="5" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" /></Border>
+ <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="nav" Property="Background" Value="#62D9E5F0" /></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="nav" Property="Opacity" Value=".4" /></Trigger></ControlTemplate.Triggers>
+ </ControlTemplate></Setter.Value></Setter></Style>
+<Style x:Key="SourceTrigger" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+ <Setter Property="HorizontalContentAlignment" Value="Stretch" /><Setter Property="Background" Value="#87FFFFFF" />
+ <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="edge" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="5" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center" /></Border>
+ <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="edge" Property="Background" Value="#C2FFFFFF" /></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="edge" Property="BorderBrush" Value="#5F8FAF" /></Trigger></ControlTemplate.Triggers>
+ </ControlTemplate></Setter.Value></Setter></Style>
+ <Style x:Key="SourceOption" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+ <Setter Property="Height" Value="36" /><Setter Property="Padding" Value="12,0" /><Setter Property="BorderThickness" Value="0" /><Setter Property="Background" Value="Transparent" />
+ <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+ <Border x:Name="item" Background="{TemplateBinding Background}" CornerRadius="3"><Grid>
+
+ <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Left" VerticalAlignment="Center" /></Grid></Border>
+ <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="item" Property="Background" Value="#C8E2EAF1" /></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="item" Property="BorderBrush" Value="#708A9D" /><Setter TargetName="item" Property="BorderThickness" Value="1" /></Trigger></ControlTemplate.Triggers>
+ </ControlTemplate></Setter.Value></Setter></Style>
+</ResourceDictionary>

@@ -1,0 +1,31 @@
+param([string]$Destination = (Join-Path $PSScriptRoot 'dist\FontDesk.exe'))
+$ErrorActionPreference = 'Stop'
+$framework = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
+$compiler = Join-Path $framework 'csc.exe'
+if (!(Test-Path -LiteralPath $compiler)) { throw '需要 Windows 和 .NET Framework 4.x 编译器。' }
+$destinationPath = [IO.Path]::GetFullPath($Destination)
+New-Item -ItemType Directory -Force -Path ([IO.Path]::GetDirectoryName($destinationPath)) | Out-Null
+$arguments = @(
+    '/nologo', '/target:winexe', '/platform:anycpu', '/optimize+', '/codepage:65001',
+    "/out:$destinationPath", "/win32manifest:$PSScriptRoot\src\app.manifest",
+    "/win32icon:$PSScriptRoot\assets\FontDesk.ico",
+    '/reference:System.Xaml.dll', '/reference:System.Net.Http.dll',
+    '/reference:System.Xml.Linq.dll', '/reference:System.Web.Extensions.dll'
+)
+foreach ($name in @('Window.xaml', 'Glass.xaml', 'Dialog.xaml')) {
+    $arguments += "/resource:$PSScriptRoot\src\$name,$name"
+}
+foreach ($id in @('zcoolxiaowei', 'mashanzheng', 'notosanssc')) {
+    $arguments += "/resource:$PSScriptRoot\assets\licenses\$id\OFL.txt,$id.OFL"
+}
+foreach ($name in @('PresentationFramework', 'PresentationCore', 'WindowsBase')) {
+    $arguments += "/reference:$framework\WPF\$name.dll"
+}
+$sourceNames = @(
+    'App.cs', 'FontLibrary.cs', 'Catalog.cs', 'SystemFonts.cs', 'VpsCatalog.cs',
+    'GlassView.cs', 'SourceMenu.cs', 'WindowMotion.cs'
+)
+$sources = $sourceNames | ForEach-Object { Join-Path $PSScriptRoot "src\$_" }
+& $compiler @arguments @sources
+if ($LASTEXITCODE -ne 0) { throw "编译失败，退出代码 $LASTEXITCODE" }
+Write-Output "已生成 $destinationPath"
