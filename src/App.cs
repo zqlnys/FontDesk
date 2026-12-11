@@ -16,7 +16,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("字选 · Windows 字体切换器")]
 [assembly: AssemblyProduct("字选")]
-[assembly: AssemblyVersion("3.0.0.0")]
+[assembly: AssemblyVersion("3.1.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 
 namespace FontDesk

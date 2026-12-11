@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -47,7 +47,7 @@ namespace FontDesk
             while (clock.ElapsedMilliseconds < milliseconds)
             {
                 var frame=new DispatcherFrame();
-                Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background,new Action(()=>frame.Continue=false));
+                Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.SystemIdle,new Action(()=>frame.Continue=false));
                 Dispatcher.PushFrame(frame);
                 Thread.Sleep(5);
             }
@@ -70,12 +70,62 @@ namespace FontDesk
         [DllImport("user32.dll")] private static extern int GetWindowLongW(IntPtr handle,int index);
         [DllImport("user32.dll")] private static extern IntPtr GetWindowDpiAwarenessContext(IntPtr handle);
         [DllImport("user32.dll")] private static extern bool AreDpiAwarenessContextsEqual(IntPtr a,IntPtr b);
+        private static void VerifyNativeCommands(MainView view)
+        {
+            var window=view.Window;
+            var handle=new System.Windows.Interop.WindowInteropHelper(window).Handle;
+            Check((GetWindowLongW(handle,-16)&0x00CF0000)==0x00CF0000,
+                "custom chrome retains caption, system menu, resize and minimize/maximize styles");
+            Check(System.Windows.Shell.WindowChrome.GetWindowChrome(window)!=null,
+                "WindowChrome owns the custom frame while Windows owns transitions");
+            Click(window,"Maximize");Settle(350);
+            Check(window.WindowState==WindowState.Maximized,"caption maximize follows the native system command");
+            Check(!window.HasAnimatedProperties && Application.Current.Windows.Count==1,
+                "native maximize creates no snapshot overlay or WPF window animation");
+            Click(window,"Maximize");Settle(350);
+            Check(window.WindowState==WindowState.Normal && Math.Abs(window.Width-890)<1,
+                "caption restore recovers the original window bounds");
+            Click(window,"Minimize");Settle(350);
+            Check(window.WindowState==WindowState.Minimized,"caption minimize follows the native system command");
+            SystemCommands.RestoreWindow(window);Settle(350);
+            Check(window.WindowState==WindowState.Normal,"taskbar-style restore returns from minimized");
+            SystemCommands.MaximizeWindow(window);Settle(300);
+            SystemCommands.MinimizeWindow(window);Settle(300);
+            SystemCommands.RestoreWindow(window);Settle(350);
+            Check(window.WindowState==WindowState.Maximized,"restoring a minimized maximized window retains its maximized state");
+            SystemCommands.RestoreWindow(window);Settle(300);
+        }
         [STAThread] public static int Main(string[] args)
         {
             try
             {
+                bool nativeOnly=args.Length==2 && args[0]=="native-window";
+                bool privateUi=args.Length==2 && args[0]=="ui";
+                if(privateUi) RenderOptions.ProcessRenderMode=System.Windows.Interop.RenderMode.SoftwareOnly;
+                if(nativeOnly || privateUi) args=new[]{args[1]};
+                if(args.Length==1)
+                {
+                    Directory.CreateDirectory(Path.GetFullPath(args[0]));
+                    Console.SetOut(new StreamWriter(Path.Combine(Path.GetFullPath(args[0]),"checks.log")){AutoFlush=true});
+                    Console.SetError(Console.Out);
+                }
                 AppContext.SetSwitch("Switch.System.Windows.DoNotScaleForDpiChanges", false);
                 AppContext.SetSwitch("Switch.System.Windows.DoNotUsePresentationDpiCapabilityTier2OrGreater", false);
+                if(args.Length==2 && args[0]=="--font-job")
+                { Entry.Main(args); return Environment.ExitCode; }
+                if(args.Length>=2 && args[0]=="elevation")
+                {
+                    var result=FontJobs.Run(new FontJob {Probe=true},true,args.Length>2 ? args[2] : null).GetAwaiter().GetResult();
+                    File.WriteAllText(Path.GetFullPath(args[1]),new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(result));
+                    Check(result.Success,result.Message);
+                    return 0;
+                }
+                if(!new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent())
+                    .IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator))
+                {
+                    var noElevation=FontJobs.Run(new FontJob {Probe=true},false,null).GetAwaiter().GetResult();
+                    Check(!noElevation.Success && noElevation.Message.Contains("UAC"),"permission probe rejects an unelevated worker without changing fonts");
+                }
                 if(args.Length>0 && args[0]=="process")
                 {
                     string result=Path.GetFullPath(args[2]);
@@ -158,6 +208,12 @@ namespace FontDesk
                 Check(AreDpiAwarenessContextsEqual(GetWindowDpiAwarenessContext(new System.Windows.Interop.WindowInteropHelper(window).Handle),new IntPtr(-4)),
                     "window opts into per-monitor-v2 DPI awareness");
                 Console.WriteLine("WPF rendering tier " + (RenderCapability.Tier >> 16));
+                if(nativeOnly)
+                {
+                    window.Width=890;window.Height=670;Settle(150);
+                    VerifyNativeCommands(view);
+                    window.Close();return 0;
+                }
                 var list=(ListBox)window.FindName("FontList");
                 Check(list.Items.Count>20 && ((Button)window.FindName("Enhance")).IsEnabled,"local library and enhanced action available");
                 Capture(window,Path.Combine(directory,"local.png"));
@@ -196,30 +252,21 @@ namespace FontDesk
                     Check(((DockPanel)options.FindName("NSudoPanel")).Visibility==Visibility.Visible &&
                         !((CheckBox)options.FindName("Administrator")).IsEnabled,"NSudo selection requires elevation and exposes its path");
                     ((CheckBox)options.FindName("UseNSudo")).IsChecked=false;
+                    ((CheckBox)options.FindName("Administrator")).IsChecked=false;
+                    ((Button)options.FindName("VerifyPermissions")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    for(int i=0;i<40 && !((Button)options.FindName("VerifyPermissions")).IsEnabled;i++) Settle(50);
+                    Check(((TextBlock)options.FindName("PermissionResult")).Text.Contains("UAC"),
+                        "permission verification reports missing elevation without opening UAC: "+((TextBlock)options.FindName("PermissionResult")).Text);
+                    ((TextBlock)options.FindName("PermissionResult")).Visibility=Visibility.Collapsed;
+                    ((CheckBox)options.FindName("Administrator")).IsChecked=true;
+                    ((CheckBox)options.FindName("RefreshFont")).IsChecked=true;
+                    Settle(150);
                     Capture(dialog,Path.Combine(directory,"confirm.png"));
                     Click(dialog,"Back");
                 }));
                 Click(window,"Enhance");
                 Settle(180);
                 Check(EnhancedFonts.Active==activeBefore,"cancelled enhancement never changes active mappings");
-                var transition=typeof(MainView).GetMethod("BeginWindowTransition",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
-                var overlayField=typeof(MainView).GetField("transitionOverlay",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
-                Rect from=new Rect(window.Left,window.Top,window.ActualWidth,window.ActualHeight);
-                bool expanded=false;
-                transition.Invoke(view,new object[]{from,new Rect(from.Left-40,from.Top-30,from.Width+150,from.Height+100),false,new Action(()=>expanded=true)});
-                Settle(25);
-                var overlay=(Window)overlayField.GetValue(view);
-                Check(overlay!=null && overlay.AllowsTransparency && !window.HasAnimatedProperties,"expansion animates a snapshot while native content stays unscaled");
-                Settle(350);
-                Check(expanded && overlayField.GetValue(view)==null && !window.HasAnimatedProperties,"expansion completes and removes the animation surface");
-                bool minimized=false;
-                transition.Invoke(view,new object[]{from,new Rect(from.Left+300,from.Bottom-12,60,12),true,new Action(()=>minimized=true)});
-                Settle(25);
-                overlay=(Window)overlayField.GetValue(view);
-                var image=(Image)((Canvas)overlay.Content).Children[0];
-                Check(image.HasAnimatedProperties,"minimize snapshot has a simultaneous opacity animation");
-                Settle(350);
-                Check(minimized && overlayField.GetValue(view)==null,"minimize transition releases its snapshot");
                 window.Close();
                 return 0;
             }

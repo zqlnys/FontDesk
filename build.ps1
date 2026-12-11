@@ -30,7 +30,7 @@ foreach ($name in @('PresentationFramework', 'PresentationCore', 'WindowsBase'))
 $sourceNames = @(
     'App.cs', 'FontLibrary.cs', 'Catalog.cs', 'SystemFonts.cs', 'VpsCatalog.cs',
     'GlassView.cs', 'SourceMenu.cs', 'WindowMotion.cs', 'EnhancedFonts.cs', 'FluentView.cs', 'SmoothScroll.cs',
-    'FontJobs.cs', 'FontRegistrations.cs', 'ProcessFonts.cs'
+    'FontJobs.cs', 'FontRegistrations.cs', 'ProcessFonts.cs', 'FontDiagnostics.cs'
 )
 $sources = $sourceNames | ForEach-Object { Join-Path $PSScriptRoot "src\$_" }
 if ($Verify) {

@@ -16,7 +16,9 @@ namespace FontDesk
     {
         public string Id = Guid.NewGuid().ToString("N");
         public string Face, OwnerSid, FontFile;
+        public string NSudoLauncher;
         public bool Global, Force, Refresh, Restore;
+        public bool Probe, RequireTrustedInstaller;
         public int ProcessId;
         public long ProcessStarted;
     }
@@ -37,25 +39,30 @@ namespace FontDesk
         internal static async Task<FontJobResult> Run(FontJob job,bool administrator,string nsudo)
         {
             job.OwnerSid=WindowsIdentity.GetCurrent().User.Value;
+            if(job.Probe) job.RequireTrustedInstaller=!String.IsNullOrEmpty(nsudo);
             if(!administrator && String.IsNullOrEmpty(nsudo))
             {
                 var direct=await Task.Run(()=>Execute(job));
                 return await CompleteUserSettings(job,direct);
             }
-            if(job.Global && job.FontFile==null && !job.Restore)
+            if(!job.Probe && job.Global && job.FontFile==null && !job.Restore)
                 job.FontFile=EnhancedFonts.FindFont(Registry.LocalMachine,job.Face) ?? EnhancedFonts.FindFont(Registry.CurrentUser,job.Face);
             string executable=Assembly.GetExecutingAssembly().Location;
-            string arguments="--font-job "+Encode(job);
-            var info=new ProcessStartInfo(executable,arguments) {UseShellExecute=true,Verb="runas"};
             if(!String.IsNullOrEmpty(nsudo))
             {
                 if(!File.Exists(nsudo)) throw new IOException("请先选择 NSudoLG.exe 或 NSudoLC.exe。");
-                info.FileName=nsudo;
-                info.Arguments="-U:T -P:E -Wait -ShowWindowMode:Hide "+Quote(executable)+" "+arguments;
+                if(String.Equals(Path.GetFileName(nsudo),"NSudoLG.exe",StringComparison.OrdinalIgnoreCase))
+                    nsudo=Path.Combine(Path.GetDirectoryName(nsudo),"NSudoLC.exe");
+                if(!File.Exists(nsudo)) throw new IOException("后台执行需要同目录下的 NSudoLC.exe，请保留完整的 NSudo 发行包。");
+                job.NSudoLauncher=Path.GetFullPath(nsudo);
             }
+            string arguments="--font-job "+Encode(job);
+            var info=new ProcessStartInfo(executable,arguments) {UseShellExecute=true,Verb="runas",WindowStyle=ProcessWindowStyle.Hidden};
             try
             {
-                using(var process=Process.Start(info)) await Task.Run(()=>process.WaitForExit());
+                using(var process=Process.Start(info))
+                    if(!await Task.Run(()=>process.WaitForExit(120000)))
+                        throw new IOException("字体任务等待超时，工作进程可能仍在完成。请检查结果后再尝试，避免重复执行。");
             }
             catch(Win32Exception ex)
             {
@@ -72,7 +79,7 @@ namespace FontDesk
         }
         private static async Task<FontJobResult> CompleteUserSettings(FontJob job,FontJobResult result)
         {
-            if(!job.Global || !result.Success) return result;
+            if(job.Probe || !job.Global || !result.Success) return result;
             try
             {
                 await Task.Run(()=>{
@@ -97,7 +104,7 @@ namespace FontDesk
                 job=new JavaScriptSerializer().Deserialize<FontJob>(Encoding.UTF8.GetString(Convert.FromBase64String(encoded)));
                 Guid id;
                 if(!Guid.TryParseExact(job.Id,"N",out id)) throw new IOException("字体任务编号无效。");
-                result=Execute(job);
+                result=String.IsNullOrEmpty(job.NSudoLauncher) ? Execute(job) : ExecuteViaNSudo(job);
             }
             catch(Exception ex) {result=new FontJobResult {Success=false,Message=ex.Message};}
             try
@@ -116,6 +123,7 @@ namespace FontDesk
         {
             try
             {
+                if(job.Probe) return FontDiagnostics.Check(job.RequireTrustedInstaller);
                 if(!job.Restore) FontMapTransaction.ValidateFace(job.Face);
                 if(!job.Global)
                 {
@@ -162,6 +170,34 @@ namespace FontDesk
                     (job.Refresh ? "已发送字体变化和设置变化通知。部分应用仍需重开或注销。" : "仅保存更改，未发送刷新通知。")};
             }
             catch(Exception ex) {return new FontJobResult {Success=false,Message=ex.Message};}
+        }
+        private static FontJobResult ExecuteViaNSudo(FontJob job)
+        {
+            string launcher=job.NSudoLauncher;
+            if(!String.Equals(Path.GetFileName(launcher),"NSudoLC.exe",StringComparison.OrdinalIgnoreCase) || !File.Exists(launcher))
+                throw new IOException("请选择完整 NSudo 发行包中的 NSudoLC.exe。");
+            job.NSudoLauncher=null;
+            string arguments="-U:T -P:E -Wait -ShowWindowMode:Hide "+
+                Quote(Assembly.GetExecutingAssembly().Location)+" --font-job "+Encode(job);
+            var info=new ProcessStartInfo(launcher,arguments) {UseShellExecute=false,CreateNoWindow=true,
+                WindowStyle=ProcessWindowStyle.Hidden,RedirectStandardOutput=true,RedirectStandardError=true};
+            using(var process=Process.Start(info))
+            {
+                var output=process.StandardOutput.ReadToEndAsync();
+                var error=process.StandardError.ReadToEndAsync();
+                if(!process.WaitForExit(90000))
+                    return new FontJobResult {Success=false,Message="NSudo 等待超时，任务可能仍在完成。请检查后再操作。"};
+                string log=(output.GetAwaiter().GetResult()+" "+error.GetAwaiter().GetResult()).Trim();
+                using(var root=RegistryKey.OpenBaseKey(RegistryHive.LocalMachine,RegistryView.Registry64))
+                using(var key=root.OpenSubKey(ResultKey))
+                {
+                    string json=key==null ? null : key.GetValue(job.Id) as string;
+                    if(json!=null) return new JavaScriptSerializer().Deserialize<FontJobResult>(json);
+                }
+                if(log.Length>1600) log=log.Substring(0,1600);
+                return new FontJobResult {Success=false,Message="NSudo 未完成字体任务，退出代码 "+process.ExitCode+
+                    (String.IsNullOrEmpty(log) ? "。" : "。"+log)};
+            }
         }
     }
     internal static class FontRefresh

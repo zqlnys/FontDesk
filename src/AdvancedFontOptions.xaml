@@ -63,6 +63,8 @@
      <TextBox x:Name="NSudoPath" IsReadOnly="True" Tag="NSudoLG.exe / NSudoLC.exe" Margin="0,0,7,0"/>
     </DockPanel>
     <TextBlock Text="全局变更会影响所有账户。进程注入仅覆盖常规 Win32/GDI 控件，保留原控件字体以支持恢复；组件随目标进程退出。" TextWrapping="Wrap" Foreground="#6E7885" FontSize="12"/>
+    <Button x:Name="VerifyPermissions" Content="验证执行权限…" HorizontalAlignment="Left" Padding="10,5" FontSize="12" Margin="0,10,0,0"/>
+    <TextBlock x:Name="PermissionResult" Visibility="Collapsed" TextWrapping="Wrap" Foreground="#6E7885" FontSize="12" Margin="0,7,0,0"/>
    </StackPanel>
   </Border>
  </StackPanel>

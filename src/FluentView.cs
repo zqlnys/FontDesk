@@ -51,7 +51,7 @@ namespace FontDesk
                 ((TextBlock)options.FindName("MethodDescription")).Text=isGlobal ?
                     "全局映射；强制模式停用原字族登记，保留文件和恢复备份。首次覆盖更多应用通常需要注销。" :
                     "向选定进程加载字选 GDI 字体组件，更新已有控件。DirectWrite、WPF、网页及游戏自绘文字可能不受影响。";
-                administrator.IsChecked=isGlobal;
+                administrator.IsChecked=nsudo.IsChecked==true || isGlobal;
                 if(!isGlobal) reload();
             };
             global.Checked+=(s,e)=>scopeChanged();
@@ -71,6 +71,24 @@ namespace FontDesk
             };
             FontJob job=null;
             var ok=(Button)dialog.FindName("Accept");
+            var verify=(Button)options.FindName("VerifyPermissions");
+            verify.Click+=async(s,e)=>{
+                var resultText=(TextBlock)options.FindName("PermissionResult");
+                resultText.Visibility=Visibility.Visible;
+                if(nsudo.IsChecked==true && !System.IO.File.Exists(nsudoPath.Text))
+                {resultText.Text="请先选择 NSudo 程序。";return;}
+                verify.IsEnabled=false;ok.IsEnabled=false;
+                resultText.Text="正在验证执行身份与系统写入权限…";
+                try
+                {
+                    var result=await FontJobs.Run(new FontJob {Probe=true},administrator.IsChecked==true,
+                        nsudo.IsChecked==true ? nsudoPath.Text : null);
+                    resultText.Text=result.Message;
+                }
+                catch(OperationCanceledException) {resultText.Text="已取消管理员授权。";}
+                catch(Exception ex) {resultText.Text=ex.Message;}
+                finally {verify.IsEnabled=true;ok.IsEnabled=true;}
+            };
             ok.Content="执行";
             ok.Click+=(s,e)=>{
                 var selected=processes.SelectedItem as FontProcess;

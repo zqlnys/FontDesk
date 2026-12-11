@@ -27,13 +27,14 @@ namespace FontDesk
     {
         private readonly RegistryKey maps, state;
         internal const string MapPath = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\FontSubstitutes";
-        public RegistryFontMapStore()
+        public RegistryFontMapStore(RegistryHive hive = RegistryHive.LocalMachine, string mapPath = MapPath,
+            string statePath = @"SOFTWARE\FontDesk\EnhancedFonts")
         {
-            using (var root = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
+            using (var root = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64))
             {
-                maps = root.OpenSubKey(MapPath, true);
+                maps = root.OpenSubKey(mapPath, true);
                 if (maps == null) throw new IOException("无法打开系统字体映射。");
-                state = root.CreateSubKey(@"SOFTWARE\FontDesk\EnhancedFonts");
+                state = root.CreateSubKey(statePath);
             }
         }
         public string Read(string name)

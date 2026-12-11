@@ -1,6 +1,6 @@
 # 字选 FontDesk
 
-Windows 桌面字体切换器，当前版本为 3.0.0。
+Windows 桌面字体切换器，当前版本为 3.1.0。
 
 ## 使用
 
@@ -78,6 +78,10 @@ Windows 桌面字体切换器，当前版本为 3.0.0。
 - **立即刷新生效字体**在全局模式下发送字体与设置变化通知，在指定进程模式下请求控件重绘。关闭后保存替换结果，等待应用后续绘制或重新加载；全局通知不能保证每个应用都重新加载字体。
 - **执行权限**可选择普通权限、管理员 UAC，或选择现有的 NSudoLG.exe / NSudoLC.exe，使用其 TrustedInstaller 执行入口。NSudo 由用户自行提供。普通权限通常无法写入全局设置，失败原因会显示在操作结果中。
 
+后台执行使用 NSudoLC.exe；选择 NSudoLG.exe 时自动使用同目录的命令行版，因此请保留完整的发行包。FontDesk 先通过 UAC 启动自己的工作进程，再调用 NSudo，收集退出代码和错误输出。NSudo 等待超过 90 秒会报告超时，FontDesk 总等待上限为 120 秒。超时提示会说明任务可能仍在完成，便于检查后再操作。
+
+「验证执行权限…」使用所选执行入口，检查管理员身份；选择 NSudo 时还会检查启用的 TrustedInstaller 身份。验证对真实系统字体映射和登记执行同值写入及回读，在独立 HKLM 测试键中运行映射和强制登记的替换恢复。验证保留当前字体配置，不发送字体刷新通知。
+
 「恢复原字体或映射」按选定范围恢复。全局恢复包含强制登记、增强映射及当前账户已有备份；为所有用户安装的目标字体文件继续保留。指定进程恢复该组件保存的控件原字体。
 
 指定进程当前支持传统 Win32/GDI 控件，DirectWrite、WPF、网页、游戏自绘和应用内置字体的效果取决于应用本身。NSudo 提供执行身份，字体覆盖范围仍由渲染方式决定。[Windows 字体替换说明](https://learn.microsoft.com/en-us/globalization/fonts-layout/fonts)
@@ -102,9 +106,16 @@ tests/GdiFixture.c 提供自有后台测试进程。使用同一 Tiny C Compiler
 & "$env:TEMP\FontDesk-verify.exe" process "$env:TEMP\FontDeskGdiFixture.exe" "$env:TEMP\FontDeskGdiResult.txt"
 ~~~
 
-进程验证检查 Arial 替换为 Georgia、关闭重绘仍能替换，以及恢复为 Arial。测试只操作自有测试进程和隔离登记键。真实全局管理员写入、NSudo 执行分支及具体第三方应用的覆盖效果尚未实机验证。
+进程验证检查 Arial 替换为 Georgia、关闭重绘仍能替换，以及恢复为 Arial。进程测试只操作自有测试进程。管理员权限验证已在实际系统字体键完成同值写入与回读，并通过 HKLM 隔离数据的映射、强制登记替换和恢复；当前字体配置保持原值。NSudo 命令行执行分支尚待提权补测，具体第三方应用的覆盖效果仍需选定字体后确认。
 
-2.1 的放大和还原使用约 145 毫秒的窗口快照变换，四角同时展开或收回。最小化使用约 170 毫秒的任务栏方向收缩和淡出。动画完成后关闭临时快照并显示原生窗口，静止界面维持高 DPI 清晰文字。测试验证了动画开始、缩放与淡出同时存在、结束回调以及快照清理，测试窗口在屏幕外运行。
+3.1 的放大、还原和最小化交给 Windows 原生窗口命令和 DWM 过渡，使用 WindowChrome 保留自绘标题栏。系统决定动画节奏，并遵循 Windows 的动画设置。旧版截图缩放窗口及系统命令拦截已移除。
+
+以下测试在独立的后台桌面运行，不切换当前桌面。原生窗口验证覆盖标题栏按钮、原始尺寸恢复，以及最大化后最小化再还原的状态。界面验证为后台桌面使用软件渲染，检查导航和高级选项；正式程序继续使用默认硬件渲染。
+
+~~~powershell
+.\tests\Run-BackgroundVerification.ps1 -Executable "$env:TEMP\FontDesk-verify.exe" -Destination "$env:TEMP\FontDesk-native-check"
+.\tests\Run-BackgroundVerification.ps1 -Executable "$env:TEMP\FontDesk-verify.exe" -Destination "$env:TEMP\FontDesk-ui-check" -Mode ui
+~~~
 
 ## 第三方字体
 
