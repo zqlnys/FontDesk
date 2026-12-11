@@ -1,0 +1,4 @@
+LIBRARY ProcessFont.x64.dll
+
+EXPORTS
+FontDeskApply

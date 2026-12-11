@@ -61,6 +61,8 @@ namespace FontDesk
 
     internal sealed class WindowsDesktop : IDesktop
     {
+        private readonly uint updateFlags;
+        public WindowsDesktop(bool notify = true) { updateFlags = notify ? 3u : 1u; }
         [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW", SetLastError = true)]
         private static extern bool SpiMetrics(uint action, uint bytes, ref Metrics metrics, uint flags);
         [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW", SetLastError = true)]
@@ -77,11 +79,11 @@ namespace FontDesk
         }
         public void SetMetrics(Metrics value)
         {
-            if (!SpiMetrics(0x2A, value.Size, ref value, 3)) throw new Win32Exception(Marshal.GetLastWin32Error());
+            if (!SpiMetrics(0x2A, value.Size, ref value, updateFlags)) throw new Win32Exception(Marshal.GetLastWin32Error());
         }
         public void SetIcon(LogFont value)
         {
-            if (!SpiFont(0x22, (uint)Marshal.SizeOf(typeof(LogFont)), ref value, 3)) throw new Win32Exception(Marshal.GetLastWin32Error());
+            if (!SpiFont(0x22, (uint)Marshal.SizeOf(typeof(LogFont)), ref value, updateFlags)) throw new Win32Exception(Marshal.GetLastWin32Error());
         }
     }
 

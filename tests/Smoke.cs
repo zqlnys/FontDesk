@@ -9,6 +9,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Microsoft.Win32;
 
 namespace FontDesk
 {
@@ -75,6 +76,48 @@ namespace FontDesk
             {
                 AppContext.SetSwitch("Switch.System.Windows.DoNotScaleForDpiChanges", false);
                 AppContext.SetSwitch("Switch.System.Windows.DoNotUsePresentationDpiCapabilityTier2OrGreater", false);
+                if(args.Length>0 && args[0]=="process")
+                {
+                    string result=Path.GetFullPath(args[2]);
+                    var info=new System.Diagnostics.ProcessStartInfo(Path.GetFullPath(args[1]),"\""+result+"\"") {
+                        UseShellExecute=false,CreateNoWindow=true
+                    };
+                    using(var fixture=System.Diagnostics.Process.Start(info))
+                    try
+                    {
+                        for(int i=0;i<100 && !File.Exists(result);i++) Thread.Sleep(30);
+                        Check(File.ReadAllText(result)=="Arial","hidden target starts with Arial");
+                        long started=fixture.StartTime.ToUniversalTime().Ticks;
+                        string owner=System.Security.Principal.WindowsIdentity.GetCurrent().User.Value;
+                        uint changed=ProcessFonts.Apply(fixture.Id,started,owner,"Georgia",false,false);
+                        Thread.Sleep(150);
+                        Check(changed>0 && File.ReadAllText(result)=="Georgia","in-process font replacement works without redraw");
+                        uint restored=ProcessFonts.Apply(fixture.Id,started,owner,"Georgia",true,true);
+                        Thread.Sleep(150);
+                        Check(restored>0 && File.ReadAllText(result)=="Arial","process font restoration reproduces original");
+                    }
+                    finally {if(!fixture.HasExited) {fixture.Kill();fixture.WaitForExit();} if(File.Exists(result)) File.Delete(result);}
+                    return 0;
+                }
+                string testKey=@"Software\FontDeskTests\"+Guid.NewGuid().ToString("N");
+                using(var fonts=Registry.CurrentUser.CreateSubKey(testKey+@"\Fonts"))
+                {
+                    fonts.SetValue("Segoe UI (TrueType)","segoeui.ttf");
+                    fonts.SetValue("Tahoma (TrueType)","tahoma.ttf");
+                    fonts.SetValue("Segoe UI Emoji (TrueType)","seguiemj.ttf");
+                }
+                try
+                {
+                    FontRegistrations.Apply("tahoma.ttf",false,RegistryHive.CurrentUser,testKey+@"\Fonts",testKey+@"\State");
+                    using(var fonts=Registry.CurrentUser.OpenSubKey(testKey+@"\Fonts"))
+                        Check((string)fonts.GetValue("Segoe UI (TrueType)")=="" &&
+                            (string)fonts.GetValue("Tahoma (TrueType)")=="tahoma.ttf" &&
+                            (string)fonts.GetValue("Segoe UI Emoji (TrueType)")=="seguiemj.ttf","force registration preserves target and emoji");
+                    FontRegistrations.Apply(null,true,RegistryHive.CurrentUser,testKey+@"\Fonts",testKey+@"\State");
+                    using(var fonts=Registry.CurrentUser.OpenSubKey(testKey+@"\Fonts"))
+                        Check((string)fonts.GetValue("Segoe UI (TrueType)")=="segoeui.ttf","registration override restores originals");
+                }
+                finally {Registry.CurrentUser.DeleteSubKeyTree(testKey);}
                 var maps=new MemoryMaps();
                 maps.Write("MS Shell Dlg","Original Font");
                 FontMapTransaction.Apply(maps,"Test Font");
@@ -136,8 +179,23 @@ namespace FontDesk
                 Check(((Button)window.FindName("Enhance")).ActualWidth>0,"compact window keeps application controls");
                 string activeBefore = EnhancedFonts.Active;
                 Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(()=>{
-                    var dialog=Application.Current.Windows.OfType<Window>().Single(w=>w.Title=="扩展至桌面应用");
-                    Check(!dialog.AllowsTransparency && ((TextBox)dialog.FindName("Document")).Text.Contains("所有账户"),"enhancement confirmation describes machine scope");
+                    var dialog=Application.Current.Windows.OfType<Window>().Single(w=>w.Title=="字体高级应用");
+                    Check(!dialog.AllowsTransparency && dialog.ActualWidth>500,"advanced font options open");
+                    var form=(StackPanel)dialog.FindName("Form");
+                    var options=(Grid)((ScrollViewer)form.Children[0]).Content;
+                    Check(((CheckBox)options.FindName("RefreshFont")).IsChecked==true &&
+                        ((CheckBox)options.FindName("ForceRegistration")).IsChecked!=true,"advanced options have separate refresh and force defaults");
+                    ((CheckBox)options.FindName("RefreshFont")).IsChecked=false;
+                    ((RadioButton)options.FindName("ProcessScope")).IsChecked=true;
+                    Settle(100);
+                    Check(((StackPanel)options.FindName("ProcessPanel")).Visibility==Visibility.Visible &&
+                        ((CheckBox)options.FindName("ForceRegistration")).Visibility==Visibility.Collapsed &&
+                        ((CheckBox)options.FindName("Administrator")).IsChecked!=true,"process scope exposes selector and uses user permissions");
+                    ((RadioButton)options.FindName("GlobalScope")).IsChecked=true;
+                    ((CheckBox)options.FindName("UseNSudo")).IsChecked=true;
+                    Check(((DockPanel)options.FindName("NSudoPanel")).Visibility==Visibility.Visible &&
+                        !((CheckBox)options.FindName("Administrator")).IsEnabled,"NSudo selection requires elevation and exposes its path");
+                    ((CheckBox)options.FindName("UseNSudo")).IsChecked=false;
                     Capture(dialog,Path.Combine(directory,"confirm.png"));
                     Click(dialog,"Back");
                 }));

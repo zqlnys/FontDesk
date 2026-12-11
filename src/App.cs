@@ -16,7 +16,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("字选 · Windows 字体切换器")]
 [assembly: AssemblyProduct("字选")]
-[assembly: AssemblyVersion("2.1.0.0")]
+[assembly: AssemblyVersion("3.0.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 
 namespace FontDesk
@@ -27,6 +27,11 @@ namespace FontDesk
         {
             AppContext.SetSwitch("Switch.System.Windows.DoNotScaleForDpiChanges", false);
             AppContext.SetSwitch("Switch.System.Windows.DoNotUsePresentationDpiCapabilityTier2OrGreater", false);
+            if (args.Length == 2 && args[0] == "--font-job")
+            {
+                Environment.ExitCode=FontJobs.Worker(args[1]);
+                return;
+            }
             if (args.Length > 0 && (args[0] == "--apply-mappings" || args[0] == "--restore-mappings"))
             {
                 try
@@ -242,7 +247,7 @@ namespace FontDesk
             action.IsEnabled = !busy && list.SelectedItem != null;
             restore.IsEnabled = !busy && settings.CanRestore;
             Element<Button>("Enhance").IsEnabled = !busy && font != null;
-            Element<Button>("RestoreEnhanced").IsEnabled = !busy && EnhancedFonts.Active != null;
+            Element<Button>("RestoreEnhanced").IsEnabled = !busy && EnhancedFonts.HasChanges;
             object selection = list.SelectedItem;
             if (selection != null && Object.ReferenceEquals(previewSelection, selection)) return;
             bool animate = Window.IsVisible && SystemParameters.ClientAreaAnimation && previewSelection != null && selection != null;

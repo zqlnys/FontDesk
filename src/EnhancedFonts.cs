@@ -178,6 +178,16 @@ namespace FontDesk
                     return key == null ? null : key.GetValue("Active") as string;
             }
         }
+        internal static bool HasChanges
+        {
+            get
+            {
+                if(Active!=null) return true;
+                using(var root=RegistryKey.OpenBaseKey(RegistryHive.LocalMachine,RegistryView.Registry64))
+                using(var state=root.OpenSubKey(@"SOFTWARE\FontDesk\EnhancedFonts"))
+                    return state!=null && (state.GetValue("RegistrationState")!=null || state.GetValue("RegistrationPending")!=null || state.GetValue("Pending")!=null);
+            }
+        }
         internal static async Task Run(string face)
         {
             if (face != null) FontMapTransaction.ValidateFace(face);
@@ -230,13 +240,15 @@ namespace FontDesk
                 return 1;
             }
         }
-        private static void EnsureMachineFont(string face)
+        internal static string EnsureMachineFont(string face,string suppliedFile = null)
         {
             FontMapTransaction.ValidateFace(face);
             string file = FindFont(Registry.LocalMachine, face);
-            if (file != null) return;
-            file = FindFont(Registry.CurrentUser, face);
+            if (file != null) return file;
+            file = suppliedFile ?? FindFont(Registry.CurrentUser, face);
             if (file == null) throw new IOException("无法定位字体文件，请先安装该字体后重试。");
+            if(!FontLibrary.ReadFaces(file).Any(names=>names.Contains(face,StringComparer.OrdinalIgnoreCase)))
+                throw new IOException("字体文件不包含选择的字族。");
             var hash = FontLibrary.Sha256(file);
             string target = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "FontDesk-" + hash + Path.GetExtension(file));
             bool copied = false, loaded = false;
@@ -249,6 +261,7 @@ namespace FontDesk
                 using (var root = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
                 using (var fonts = root.OpenSubKey(FontLibrary.FontKey, true))
                     fonts.SetValue("FontDesk " + hash, Path.GetFileName(target));
+                return target;
             }
             catch
             {
@@ -257,14 +270,24 @@ namespace FontDesk
                 throw;
             }
         }
-        private static string FindFont(RegistryKey hive, string face)
+        internal static string FindFont(RegistryKey hive, string face)
         {
             using (var fonts = hive.OpenSubKey(FontLibrary.FontKey))
             {
                 if (fonts == null) return null;
-                foreach (var name in fonts.GetValueNames())
+                var values=fonts.GetValueNames().Select(name=>fonts.GetValue(name) as string).ToList();
+                if(hive.Name=="HKEY_LOCAL_MACHINE")
+                using(var state=hive.OpenSubKey(@"SOFTWARE\FontDesk\EnhancedFonts"))
                 {
-                    var value = fonts.GetValue(name) as string;
+                    string original=state==null ? null : state.GetValue("RegistrationState") as string;
+                    if(original!=null) values.AddRange(XElement.Parse(original).Elements("Font")
+                        .Where(x=>(bool)x.Attribute("OriginalExists")).Select(x=>(string)x.Element("Original")));
+                    string pending=state==null ? null : state.GetValue("RegistrationPending") as string;
+                    if(pending!=null) values.AddRange(XElement.Parse(pending).Elements("Font")
+                        .Where(x=>(bool)x.Attribute("BeforeExists")).Select(x=>(string)x.Element("Before")));
+                }
+                foreach (var value in values.Distinct(StringComparer.OrdinalIgnoreCase))
+                {
                     if (String.IsNullOrWhiteSpace(value)) continue;
                     var path = Path.IsPathRooted(value) ? value : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), value);
                     if (!File.Exists(path)) continue;
