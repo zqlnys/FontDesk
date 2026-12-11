@@ -49,7 +49,11 @@ namespace FontDesk
             Element<Button>("AddSource").Click += (s,e) => SourceDialog(null);
             Element<Button>("EditSource").Click += (s,e) => SourceDialog(preferences.Selected);
             RebuildSourceButtons();
-            Window.Loaded += (s,e) => PositionPills(false);
+            Window.Loaded += (s,e) => {
+                PositionPills(false);
+                SmoothScroll.Attach(list);
+                SmoothScroll.Attach(preview);
+            };
             Element<Grid>("ModeTrack").SizeChanged += (s,e) => PositionPills(false);
         }
         private void SourceChanged()
@@ -91,25 +95,27 @@ namespace FontDesk
         {
             var dialog = Resource<Window>("Dialog.xaml");
             dialog.Owner = Window; dialog.Title = title; dialog.Width = Math.Min(dialog.Width,SystemParameters.WorkArea.Width);
+            var surface = (FrameworkElement)dialog.Content;
+            var slide = new TranslateTransform();
+            surface.RenderTransform = slide;
             ((TextBlock)dialog.FindName("Heading")).Text = title;
             var dismiss=(Button)dialog.FindName("Dismiss");
             WindowChrome.SetIsHitTestVisibleInChrome(dismiss,true);
             bool canClose=false, closing=false;
-            dialog.Opacity=0;
+            surface.Opacity=0;
             Action<bool?> finish = result => {
                 if (closing) return;
                 closing=true;
                 dialog.IsHitTestVisible=false;
-                double opacity=dialog.Opacity;
-                dialog.Opacity=0;
-                var fade=Fade(opacity,0,140);
+                double opacity=surface.Opacity;
+                surface.Opacity=0;
+                var fade=Fade(opacity,0,100);
                 fade.Completed+=(s,e)=>{
                     canClose=true;
                     if(result.HasValue) dialog.DialogResult=result.Value; else dialog.Close();
                 };
-                dialog.BeginAnimation(UIElement.OpacityProperty,fade);
-                if (!Double.IsNaN(dialog.Top))
-                    dialog.BeginAnimation(Window.TopProperty,Fade(dialog.Top,dialog.Top+6,140));
+                surface.BeginAnimation(UIElement.OpacityProperty,fade);
+                slide.BeginAnimation(TranslateTransform.YProperty,Fade(slide.Y,4,100));
             };
             dialog.Tag=finish;
             dismiss.Click += (s,e) => finish(false);
@@ -124,14 +130,12 @@ namespace FontDesk
                 e.Cancel=true; finish(false);
             };
             dialog.Loaded+=(s,e)=>{
-                dialog.Opacity=1;
-                dialog.BeginAnimation(UIElement.OpacityProperty,Fade(0,1,200));
-                if (!Double.IsNaN(dialog.Top))
-                    dialog.BeginAnimation(Window.TopProperty,Fade(dialog.Top+12,dialog.Top,230));
-                var form=(StackPanel)dialog.FindName("Form");
-                form.BeginAnimation(UIElement.OpacityProperty,Fade(.15,1,240));
+                surface.Opacity=1;
+                surface.BeginAnimation(UIElement.OpacityProperty,Fade(0,1,140));
+                slide.BeginAnimation(TranslateTransform.YProperty,Fade(7,0,160));
             };
             Frame(dialog,48,false);
+            ConfigureNativeWindow(dialog);
             return dialog;
         }
         private static void FinishDialog(Window dialog,bool result)

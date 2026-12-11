@@ -16,14 +16,27 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("字选 · Windows 字体切换器")]
 [assembly: AssemblyProduct("字选")]
-[assembly: AssemblyVersion("1.6.0.0")]
+[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 
 namespace FontDesk
 {
     internal static class Entry
     {
-        [STAThread] public static void Main()
+        [STAThread] public static void Main(string[] args)
         {
+            AppContext.SetSwitch("Switch.System.Windows.DoNotScaleForDpiChanges", false);
+            AppContext.SetSwitch("Switch.System.Windows.DoNotUsePresentationDpiCapabilityTier2OrGreater", false);
+            if (args.Length > 0 && (args[0] == "--apply-mappings" || args[0] == "--restore-mappings"))
+            {
+                try
+                {
+                    string face = args[0] == "--restore-mappings" ? null : System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(args[1]));
+                    Environment.ExitCode = EnhancedFonts.Worker(face);
+                }
+                catch (Exception ex) { MessageBox.Show(ex.Message, "字选 · 增强模式"); Environment.ExitCode = 1; }
+                return;
+            }
             bool owner;
             using (var mutex = new Mutex(true, @"Local\FontDesk-" + WindowsIdentity.GetCurrent().User.Value, out owner))
             {
@@ -102,6 +115,8 @@ namespace FontDesk
                 if (dialog.ShowDialog(Window) == true) await Run(() => ImportFiles(dialog.FileNames));
             };
             Element<Button>("License").Click += (s,e) => LicenseDialog();
+            Element<Button>("Enhance").Click += (s,e) => ConfirmEnhancement(false);
+            Element<Button>("RestoreEnhanced").Click += (s,e) => ConfirmEnhancement(true);
             Element<Button>("FromLink").Click += async (s,e) => {
                 var uri = LinkDialog(false,null);
                 if (uri != null) await Run(() => DownloadLink(uri));
@@ -124,6 +139,7 @@ namespace FontDesk
             SwitchTab(false);
             status.Text = String.Format("本机可用字体 {0} 款。选择字体即可预览，也可以把字体文件拖入窗口。", local.Count);
             InitializeWindowMotion();
+            UpdateEnhancedState();
         }
         private void ReadCurrent()
         {
@@ -225,6 +241,8 @@ namespace FontDesk
             action.Content = remote == null ? "应用到系统" : (font == null ? "下载并导入" : "在本机字体中查看");
             action.IsEnabled = !busy && list.SelectedItem != null;
             restore.IsEnabled = !busy && settings.CanRestore;
+            Element<Button>("Enhance").IsEnabled = !busy && font != null;
+            Element<Button>("RestoreEnhanced").IsEnabled = !busy && EnhancedFonts.Active != null;
             object selection = list.SelectedItem;
             if (selection != null && Object.ReferenceEquals(previewSelection, selection)) return;
             bool animate = Window.IsVisible && SystemParameters.ClientAreaAnimation && previewSelection != null && selection != null;
@@ -286,7 +304,7 @@ namespace FontDesk
             if (busy) return;
             busy = true; EnableInputs(false);
             try { await operation(); }
-            catch (OperationCanceledException) { status.Text = "下载已取消。"; }
+            catch (OperationCanceledException) { status.Text = "操作已取消。"; }
             catch (Exception e) { status.Text = "操作未完成：" + e.Message; }
             finally
             {
@@ -296,7 +314,7 @@ namespace FontDesk
         }
         private void EnableInputs(bool value)
         {
-            foreach (var n in new[]{"LocalTab","OnlineTab","Import","License","FromLink","SourcePicker","VpsHintAction","Search","FontList","Action","Restore"}) ((UIElement)Window.FindName(n)).IsEnabled = value;
+            foreach (var n in new[]{"LocalTab","OnlineTab","Import","License","FromLink","SourcePicker","VpsHintAction","Search","FontList","Action","Restore","Enhance","RestoreEnhanced"}) ((UIElement)Window.FindName(n)).IsEnabled = value;
         }
         private async Task Act()
         {
@@ -349,7 +367,7 @@ namespace FontDesk
             }
             if (count > 0)
             {
-                local = FontLibrary.All(); SwitchTab(false); Filter(first);
+                local = await Task.Run(() => FontLibrary.All()); SwitchTab(false); Filter(first);
                 status.Text = "已导入 " + count + " 个字体文件。预览后点击「应用到系统」即可切换。";
             }
             if (errors.Count > 0)

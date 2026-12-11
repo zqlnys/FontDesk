@@ -81,7 +81,7 @@ namespace FontDesk
             foreach(var button in Element<StackPanel>("SourceButtons").Children.OfType<Button>())
             {
                 var move=new TranslateTransform(); button.RenderTransform=move;
-                var opacity=Fade(0,1,140); opacity.BeginTime=TimeSpan.FromMilliseconds(i*22);
+                var opacity=Fade(0,1,120); opacity.BeginTime=TimeSpan.FromMilliseconds(Math.Min(i,5)*14);
                 button.BeginAnimation(UIElement.OpacityProperty,opacity);
                 var motion=Fade(-5,0,160); motion.BeginTime=opacity.BeginTime;
                 move.BeginAnimation(TranslateTransform.YProperty,motion); i++;
@@ -111,21 +111,20 @@ namespace FontDesk
             if (nextOnline==online) { AnimatePageIn(); return; }
             CloseSourceMenu(null);
             var page=Element<Grid>("PageContent");
-            var fade=Fade(page.Opacity,.05,90);
+            var fade=Fade(page.Opacity,.12,55);
             fade.Completed+=(s,e)=>{
                 if (generation!=navigationGeneration) return;
                 SwitchTab(nextOnline); AnimatePageIn();
             };
             page.BeginAnimation(UIElement.OpacityProperty,fade);
-            list.BeginAnimation(UIElement.OpacityProperty,Fade(list.Opacity,.1,90));
+            list.BeginAnimation(UIElement.OpacityProperty,Fade(list.Opacity,.2,55));
         }
         private void AnimatePageIn()
         {
             var page=Element<Grid>("PageContent");
-            var slide=new TranslateTransform(); page.RenderTransform=slide;
-            page.BeginAnimation(UIElement.OpacityProperty,Fade(.05,1,190));
-            slide.BeginAnimation(TranslateTransform.YProperty,Fade(7,0,210));
-            list.BeginAnimation(UIElement.OpacityProperty,Fade(.1,1,190));
+            page.RenderTransform=Transform.Identity;
+            page.BeginAnimation(UIElement.OpacityProperty,Fade(.12,1,130));
+            list.BeginAnimation(UIElement.OpacityProperty,Fade(.2,1,130));
         }
     }
 }

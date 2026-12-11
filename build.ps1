@@ -1,4 +1,4 @@
-param([string]$Destination = (Join-Path $PSScriptRoot 'dist\FontDesk.exe'))
+param([string]$Destination = (Join-Path $PSScriptRoot 'dist\FontDesk.exe'), [switch]$Verify)
 $ErrorActionPreference = 'Stop'
 $framework = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
 $compiler = Join-Path $framework 'csc.exe'
@@ -23,9 +23,14 @@ foreach ($name in @('PresentationFramework', 'PresentationCore', 'WindowsBase'))
 }
 $sourceNames = @(
     'App.cs', 'FontLibrary.cs', 'Catalog.cs', 'SystemFonts.cs', 'VpsCatalog.cs',
-    'GlassView.cs', 'SourceMenu.cs', 'WindowMotion.cs'
+    'GlassView.cs', 'SourceMenu.cs', 'WindowMotion.cs', 'EnhancedFonts.cs', 'FluentView.cs', 'SmoothScroll.cs'
 )
 $sources = $sourceNames | ForEach-Object { Join-Path $PSScriptRoot "src\$_" }
+if ($Verify) {
+    $arguments = @($arguments | Where-Object { $_ -ne '/target:winexe' })
+    $arguments += '/target:exe', '/main:FontDesk.Smoke'
+    $sources += Join-Path $PSScriptRoot 'tests\Smoke.cs'
+}
 & $compiler @arguments @sources
 if ($LASTEXITCODE -ne 0) { throw "编译失败，退出代码 $LASTEXITCODE" }
 Write-Output "已生成 $destinationPath"
