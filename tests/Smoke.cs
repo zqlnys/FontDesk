@@ -144,9 +144,24 @@ namespace FontDesk
                 Click(window,"Enhance");
                 Settle(180);
                 Check(EnhancedFonts.Active==activeBefore,"cancelled enhancement never changes active mappings");
-                window.WindowState=WindowState.Maximized;Settle(120);
-                window.WindowState=WindowState.Normal;Settle(120);
-                Check(!window.HasAnimatedProperties,"native window resizing has no managed bounds animations");
+                var transition=typeof(MainView).GetMethod("BeginWindowTransition",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
+                var overlayField=typeof(MainView).GetField("transitionOverlay",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
+                Rect from=new Rect(window.Left,window.Top,window.ActualWidth,window.ActualHeight);
+                bool expanded=false;
+                transition.Invoke(view,new object[]{from,new Rect(from.Left-40,from.Top-30,from.Width+150,from.Height+100),false,new Action(()=>expanded=true)});
+                Settle(25);
+                var overlay=(Window)overlayField.GetValue(view);
+                Check(overlay!=null && overlay.AllowsTransparency && !window.HasAnimatedProperties,"expansion animates a snapshot while native content stays unscaled");
+                Settle(350);
+                Check(expanded && overlayField.GetValue(view)==null && !window.HasAnimatedProperties,"expansion completes and removes the animation surface");
+                bool minimized=false;
+                transition.Invoke(view,new object[]{from,new Rect(from.Left+300,from.Bottom-12,60,12),true,new Action(()=>minimized=true)});
+                Settle(25);
+                overlay=(Window)overlayField.GetValue(view);
+                var image=(Image)((Canvas)overlay.Content).Children[0];
+                Check(image.HasAnimatedProperties,"minimize snapshot has a simultaneous opacity animation");
+                Settle(350);
+                Check(minimized && overlayField.GetValue(view)==null,"minimize transition releases its snapshot");
                 window.Close();
                 return 0;
             }

@@ -11,7 +11,7 @@
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
      <Border Background="White" Width="16" Height="16" Margin="0,0,9,0"/>
      <TextBlock Text="字选" FontSize="13" VerticalAlignment="Center"/>
-     <TextBlock Text="2.0" FontSize="11" Foreground="#858D98" VerticalAlignment="Center" Margin="8,0,0,0"/>
+     <TextBlock Text="2.1" FontSize="11" Foreground="#858D98" VerticalAlignment="Center" Margin="8,0,0,0"/>
     </StackPanel>
     <StackPanel x:Name="CaptionButtons" HorizontalAlignment="Right" Orientation="Horizontal">
      <Button x:Name="Minimize" Style="{StaticResource CaptionButton}" ToolTip="最小化" AutomationProperties.Name="最小化">
