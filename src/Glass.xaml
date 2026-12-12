@@ -151,8 +151,8 @@
    <Setter.Value>
     <ControlTemplate TargetType="TextBox">
      <Border x:Name="Field" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7">
-      <Grid Margin="{TemplateBinding Padding}">
-       <TextBlock x:Name="Hint" Text="{TemplateBinding Tag}" Foreground="#77838F" IsHitTestVisible="False" Visibility="Collapsed" VerticalAlignment="Center" />
+      <Grid>
+       <TextBlock x:Name="Hint" Margin="{TemplateBinding Padding}" Text="{TemplateBinding Tag}" Foreground="#77838F" IsHitTestVisible="False" Visibility="Collapsed" VerticalAlignment="Center" />
        <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
       </Grid>
      </Border>

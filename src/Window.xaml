@@ -1,5 +1,5 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
- xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="字选 · FontDesk 3.3 预览版"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="字选 · FontDesk 3.3 预览 2"
  Width="1112" Height="768" MinWidth="880" MinHeight="650" WindowStyle="SingleBorderWindow"
  AllowsTransparency="False" Background="#F6F9FD" WindowStartupLocation="CenterScreen"
  FontFamily="Microsoft YaHei UI" FontSize="14" Foreground="#1F3047"
@@ -76,16 +76,21 @@
      <Button x:Name="Notices" Style="{StaticResource Quiet}" HorizontalAlignment="Left" AutomationProperties.Name="关于与开源许可">
       <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE946;" Style="{StaticResource Icon}" FontSize="14"/><TextBlock Text="关于与许可"/></StackPanel>
      </Button>
-     <TextBlock Text="3.3 预览版" FontSize="11" Foreground="#637991" Margin="0,0,8,0" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+     <TextBlock Text="3.3 预览 2" FontSize="11" Foreground="#637991" Margin="0,0,8,0" HorizontalAlignment="Right" VerticalAlignment="Center"/>
     </Grid>
    </Grid>
    <Grid x:Name="PageContent" Grid.Row="1" Grid.Column="1" Margin="28,8,28,14">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <Grid x:Name="PageHeading" Margin="1,0,0,18">
      <TextBlock x:Name="PageTitle" FontWeight="SemiBold" FontSize="26" VerticalAlignment="Center"/>
-     <Button x:Name="Import" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="导入字体">
-      <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE8B5;"/><TextBlock Text="导入字体"/></StackPanel>
-     </Button>
+     <StackPanel x:Name="LocalActions" HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
+      <Button x:Name="TargetProgram" AutomationProperties.Name="选择目标程序" ToolTip="为单个应用设置字体" Margin="0,0,9,0">
+       <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE737;"/><TextBlock Text="选择目标程序…"/></StackPanel>
+      </Button>
+      <Button x:Name="Import" AutomationProperties.Name="导入字体">
+       <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE8B5;"/><TextBlock Text="导入字体"/></StackPanel>
+      </Button>
+     </StackPanel>
      <Button x:Name="FromLink" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="从链接下载" Visibility="Collapsed">
       <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE71B;"/><TextBlock Text="从链接下载"/></StackPanel>
      </Button>

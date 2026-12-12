@@ -14,8 +14,8 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("字选 · Windows 字体切换器")]
 [assembly: AssemblyProduct("字选")]
-[assembly: AssemblyVersion("3.3.0.0")]
-[assembly: AssemblyInformationalVersion("3.3.0-preview.1")]
+[assembly: AssemblyVersion("3.3.0.1")]
+[assembly: AssemblyInformationalVersion("3.3.0-preview.2")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 
 namespace FontDesk
@@ -115,6 +115,7 @@ namespace FontDesk
                 if (dialog.ShowDialog(Window) == true) await Run(() => ImportFiles(dialog.FileNames));
             };
             Element<Button>("License").Click += (s,e) => LicenseDialog();
+            Element<Button>("TargetProgram").Click += (s,e) => SelectTargetProgram();
             Element<Button>("Enhance").Click += (s,e) => ConfirmEnhancement(false);
             Element<Button>("RestoreEnhanced").Click += (s,e) => ConfirmEnhancement(true);
             Element<Button>("FromLink").Click += async (s,e) => {
@@ -158,7 +159,7 @@ namespace FontDesk
             if (switched && !online && list.SelectedItem is FontItem) lastLocal = ((FontItem)list.SelectedItem).Face;
             online = value;
             Show("FavoritesFilter", !value);
-            Show("Import", !value);
+            Show("LocalActions", !value);
             Show("GlobalRow", !value);
             Element<TextBlock>("PageTitle").Text = value ? "在线字体" : "本机字体";
             Show("FromLink", value);
@@ -258,6 +259,7 @@ namespace FontDesk
             action.Content = online ? (font == null ? "下载并导入" : "在本机中查看") : "应用字体";
             action.IsEnabled = !busy && list.SelectedItem != null;
             restore.IsEnabled = !busy && settings.CanRestore;
+            Element<Button>("TargetProgram").IsEnabled = !busy && !online && font != null;
             Element<Button>("Enhance").IsEnabled = !busy && font != null;
             Element<Button>("RestoreEnhanced").IsEnabled = !busy && canRestoreMappings;
             object selection = list.SelectedItem;
@@ -339,7 +341,7 @@ namespace FontDesk
         }
         private void EnableInputs(bool value)
         {
-            foreach (var n in new[]{"LocalTab","OnlineTab","Import","License","FromLink","SourcePicker","VpsHintAction","UseBuiltIn","Search","FontList","Action","Restore","Enhance","Favorite","FavoritesFilter","ClearSearch","NoResultsAction","RestoreEnhanced"}) ((UIElement)Window.FindName(n)).IsEnabled = value;
+            foreach (var n in new[]{"LocalTab","OnlineTab","Import","License","FromLink","SourcePicker","VpsHintAction","UseBuiltIn","Search","FontList","Action","Restore","Enhance","TargetProgram","Favorite","FavoritesFilter","ClearSearch","NoResultsAction","RestoreEnhanced"}) ((UIElement)Window.FindName(n)).IsEnabled = value;
         }
         private async Task Act()
         {

@@ -1,8 +1,8 @@
-# 字选 FontDesk 3.3 预览版
+# 字选 FontDesk 3.3 预览 2
 
 在 Windows 中浏览、试排、下载和切换字体。可以先用自己的文字对比字形，再决定把字体应用到当前账户还是所有账户。
 
-[下载便携压缩包](dist/FontDesk-3.3.0-preview.1.zip) · [下载单文件程序](dist/FontDesk.exe) · [查看 SHA-256](dist/SHA256SUMS.txt)
+[下载便携压缩包](dist/FontDesk-3.3.0-preview.2.zip) · [下载单文件程序](dist/FontDesk.exe) · [查看 SHA-256](dist/SHA256SUMS.txt)
 
 需要 Windows 10 或 11 及 .NET Framework 4.8。退出已打开的字选，解压后运行 FontDesk.exe。新旧版本共享字体源和备份，不能同时运行。程序未进行代码签名。
 
@@ -14,6 +14,19 @@
 - 点击预览文字直接编辑，拖动滑块调整字号。预览字号不会改变系统字号。「重置」只恢复示例文字和预览字号。
 - 「界面对比」并排显示当前桌面图标字体和所选字体。点击星标收藏，可在搜索框下方开启「只看收藏」。
 - 窗口使用浅蓝配色与自绘标题栏。最大化、最小化和还原交给 Windows，切换页面和打开字体源菜单遵循系统动画设置。
+
+## 选择目标程序
+
+在「本机字体」选中字体，点击右上角「选择目标程序…」。输入应用名筛选，或点「刷新」重新读取列表。刷新会保留原来选择的程序，列表不会自动选中第一项。
+
+| 标记 | 操作 |
+| --- | --- |
+| 可应用 | 在已识别的应用配置中保存字体。再次选择同一应用可点「恢复原字体」 |
+| 手动设置 | 复制所选字体名称，在支持自定义字体的程序内自行选择。字选不会改写这类应用的配置 |
+
+直接设置支持已有默认 `settings.json` 的 [Windows Terminal](https://learn.microsoft.com/windows/terminal/customize-settings/profile-appearance) 和 [Visual Studio Code](https://code.visualstudio.com/docs/configure/settings)。前者调整 `profiles.defaults.font.face`，后者调整 `editor.fontFamily`。应用内更具体的配置可能优先。调整作用于共用该配置的窗口，不涉及进程注入，不会更改系统字体或要求管理员授权。
+
+程序列表会合并相同名称的窗口，也会列出有可识别设置文件的应用。字选在 `%LOCALAPPDATA%\FontDesk\Applications` 单独保存字体值和恢复所需的记录。其他设置和注释会保留。如果字体已由其他程序改动，字选会停止写入并提示冲突。
 
 ## 导入与下载
 

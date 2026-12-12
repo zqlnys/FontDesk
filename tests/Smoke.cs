@@ -95,6 +95,104 @@ namespace FontDesk
             Check(window.WindowState==WindowState.Maximized,"restoring a minimized maximized window retains its maximized state");
             SystemCommands.RestoreWindow(window);Settle(300);
         }
+        private static void VerifyAppSettings(string profile)
+        {
+            Directory.CreateDirectory(profile);
+            string file = Path.Combine(profile, "temporary-settings.json");
+            string backup = Path.Combine(profile, "backup.json");
+            var wt = new AppFontSettings(file,backup,true);
+            string source = "{\r\n  // test\r\n  \"profiles\": {\"defaults\": {}, \"list\": [{\"font\":{\"face\":\"Keep\"}},]},\r\n  \"url\": \"https://example.invalid/\", \r\n}";
+            File.WriteAllText(file, source, System.Text.Encoding.UTF8);
+            byte[] before = File.ReadAllBytes(file);
+            wt.Apply("Cascadia Mono");
+            Check(File.ReadAllText(file).Contains("\"face\": \"Cascadia Mono\"") && wt.CanRestore,"terminal writes the defaults font setting");
+            wt.Apply("宋体");
+            wt.Apply(null);
+            Check(before.SequenceEqual(File.ReadAllBytes(file)) && !wt.CanRestore,"terminal restore retains BOM, comments, trailing commas and profile overrides");
+            File.WriteAllText(file,"{\"profiles\":{\"defaults\":{\"font\":{\"size\":13}}}}");
+            wt.Apply("Example Font");
+            File.WriteAllText(file,File.ReadAllText(file).Replace("\"size\":13","\"size\":17"));
+            wt.Apply(null);
+            Check(File.ReadAllText(file)=="{\"profiles\":{\"defaults\":{\"font\":{\"size\":17}}}}","restore preserves subsequent unrelated settings");
+            var code = new AppFontSettings(file,backup,false);
+            string original = "{\"editor.fontFamily\":\"My Font\", /* test */ \"[json]\":{\"editor.fontFamily\":\"Other\"}}";
+            File.WriteAllText(file,original);
+            code.Apply("A \"test\" font");
+            Check(!File.ReadAllText(backup).Contains("[json]"),"only font values are backed up");
+            code.Apply(null);
+            Check(File.ReadAllText(file)==original,"editor font round-trip preserves scoped overrides");
+            code.Apply("A");
+            string conflict = File.ReadAllText(file).Replace("\"A\"","\"B\"");
+            File.WriteAllText(file,conflict);
+            try { code.Apply(null); throw new Exception("Expected font conflict"); }
+            catch (IOException) { }
+            Check(File.ReadAllText(file)==conflict && code.CanRestore,"external font edits are not overwritten");
+            foreach (var bad in new[] { "{\"editor.fontFamily\":\"A\",\"editor.fontFamily\":\"B\"}", "{\"font\": [1,,2]}", "{notJson}", "/*" })
+            {
+                File.WriteAllText(file,bad);
+                try { code.Apply("A"); throw new Exception("Expected settings format error"); }
+                catch (InvalidDataException) { }
+                Check(File.ReadAllText(file)==bad,"invalid or ambiguous settings remain unchanged");
+            }
+        }
+
+        private static void VerifyTargetPicker(MainView view, string directory, string profile)
+        {
+            var primary = view.Window;
+            var local = (ListBox)primary.FindName("FontList");
+            string face = ((FontItem)local.SelectedItem).Face;
+            string file = Path.Combine(profile,"picker.json");
+            File.WriteAllText(file,"{\"profiles\":{\"defaults\":{}}}");
+            var app = new AppFontSettings(file,Path.Combine(profile,"picker-backup.json"),true);
+            view.GetApplications = () => new[] {
+                new AppChoice("wt","Windows Terminal","终端","\uE756","修改默认配置的终端文字。单独指定过字体的配置优先，建议选择等宽字体。",app),
+                new AppChoice("code","Visual Studio Code","VS Code","\uE943","编辑器字体",new AppFontSettings(file,Path.Combine(profile,"code-backup.json"),false)),
+                new AppChoice("notes","记事本","notepad.exe","\uE737","请手动设置。",null),
+                new AppChoice("edge","Microsoft Edge","msedge.exe","\uE737","请手动设置。",null)
+            };
+            Action<int> open = mode => {
+                Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(()=>{
+                    var dialog = Application.Current.Windows.OfType<Window>().Single(w=>w.Title=="选择目标程序");
+                    var form = (StackPanel)dialog.FindName("Form");
+                    var panel = (Grid)((ScrollViewer)form.Children[0]).Content;
+                    var apps = (ListBox)panel.FindName("Applications");
+                    var search = (TextBox)panel.FindName("SearchApps");
+                    var ok = (Button)dialog.FindName("Accept");
+                    var reload = (Button)panel.FindName("Reload");
+                    var restore = (Button)panel.FindName("RestoreApp");
+                    Settle(260);
+                    Check(apps.Items.Count==4 && apps.SelectedIndex<0 && !ok.IsEnabled,"picker starts without an implicit selection");
+                    if (mode==0)
+                    {
+                        search.Text="notepad"; apps.SelectedIndex=0;
+                        Check(apps.Items.Count==1 && (string)ok.Content=="复制字体名" && !restore.IsVisible,"manual applications offer only the font name");
+                        search.Text="absent";
+                        Check(apps.Items.Count==0 && !ok.IsEnabled,"search clears filtered target");
+                        search.Clear();
+                    }
+                    apps.SelectedIndex=0;
+                    reload.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Settle(160);
+                    Check(apps.SelectedIndex==0 && ok.IsEnabled,"refresh retains selected application by ID");
+                    if (mode==0)
+                    {
+                        Capture(dialog,Path.Combine(directory,"programs.png"));
+                        Click(dialog,"Back");
+                    }
+                    else if (mode==1) Click(dialog,"Accept");
+                    else
+                    {
+                        Check(restore.IsVisible,"per-program restore is available");
+                        restore.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    }
+                }));
+                Click(primary,"TargetProgram"); Settle(160);
+            };
+            open(0); Check(!app.CanRestore,"cancel does not write settings");
+            open(1); Check(app.CanRestore && new FontPreference(File.ReadAllText(file),new[]{"profiles","defaults","font","face"}).Value==face,
+                "apply button writes selected font to isolated target");
+            open(2); Check(!app.CanRestore && File.ReadAllText(file)=="{\"profiles\":{\"defaults\":{}}}","restore button returns to original target settings");
+            view.GetApplications=AppChoice.Discover;
+        }
         [STAThread] public static int Main(string[] args)
         {
             try
@@ -177,6 +275,7 @@ namespace FontDesk
                     VerifyNativeCommands(view);
                     window.Close();return 0;
                 }
+                VerifyAppSettings(profile);
                 var list=(ListBox)window.FindName("FontList");
                 Check(list.Items.Count>20 && ((Button)window.FindName("Enhance")).IsEnabled,"local library and enhanced action available");
                 var slider = (Slider)window.FindName("SizeSlider");
@@ -188,6 +287,7 @@ namespace FontDesk
                 Check(sample.FontSize == 36 && sample.Text == sampleText, "preview reset restores original text and size");
                 var search = (TextBox)window.FindName("Search");
                 search.Text = "fontdesk_no_such_font_12"; Settle(210);
+                Check(!((Button)window.FindName("TargetProgram")).IsEnabled,"no target action for missing font");
                 Check(list.Items.Count == 0 && ((Border)window.FindName("NoResults")).IsVisible &&
                     !((Button)window.FindName("Action")).IsEnabled,"empty search hides stale preview and disables apply");
                 Click(window, "NoResultsAction"); Settle(280);
@@ -196,6 +296,7 @@ namespace FontDesk
                 Check(sample.FontFamily == choice.Preview && ((TextBlock)window.FindName("SelectedName")).Text == choice.Title,
                     "selection updates specimen and comparison");
                 Capture(window,Path.Combine(directory,"local.png"));
+                VerifyTargetPicker(view, directory, profile);
                 Click(window, "Favorite");
                 Click(window, "FavoritesFilter"); Settle(240);
                 Check(list.Items.Count == 1 && File.ReadAllLines(Path.Combine(profile,"favorites.txt")).Single() == choice.Face,
@@ -210,6 +311,7 @@ namespace FontDesk
                 Click(window,"Restore"); Settle(250);
                 Check(FontSettings.SameFaces(original.Roles,desktop.Value.Roles), "desktop restore uses original backup");
                 Click(window,"OnlineTab");Settle(280);
+                Check(!((Button)window.FindName("TargetProgram")).IsVisible,"target button is local to installed fonts");
                 Check(((TextBlock)window.FindName("PageTitle")).Text=="在线字体","online navigation completes");
                 Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(()=>{
                     var dialog=Application.Current.Windows.OfType<Window>().Single(w=>w.Title=="从链接下载字体");
@@ -237,6 +339,8 @@ namespace FontDesk
                 window.Width=880;window.Height=650;Settle(120);
                 Check(((ScrollViewer)window.FindName("PreviewArea")).ScrollableHeight < 1,"minimum window fits default specimen and comparison");
                 Check(((Button)window.FindName("Enhance")).ActualWidth>0,"compact window keeps application controls");
+                var picker = (Button)window.FindName("TargetProgram");
+                Check(picker.IsVisible && picker.ActualWidth>100 && picker.TranslatePoint(new Point(),window).X>400,"target action fits at minimum width");
                 string activeBefore = EnhancedFonts.Active;
                 Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(()=>{
                     var dialog=Application.Current.Windows.OfType<Window>().Single(w=>w.Title=="全局应用");
