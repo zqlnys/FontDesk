@@ -1,0 +1,7 @@
+# Do not normalize the vendor texts or rewrite the original license's trailing spaces.
+assets/licenses/NSudo-*/*.txt -text
+assets/licenses/NSudo-*/License.txt whitespace=-trailing-space,cr-at-eol
+assets/licenses/NSudo-*/People.txt whitespace=cr-at-eol
+*.exe binary
+*.png binary
+*.zip binary

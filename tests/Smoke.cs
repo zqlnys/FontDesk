@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -111,51 +111,6 @@ namespace FontDesk
                 }
                 AppContext.SetSwitch("Switch.System.Windows.DoNotScaleForDpiChanges", false);
                 AppContext.SetSwitch("Switch.System.Windows.DoNotUsePresentationDpiCapabilityTier2OrGreater", false);
-                if(args.Length==2 && args[0]=="list-processes")
-                {
-                    var running=ProcessFonts.List();
-                    File.WriteAllText(Path.GetFullPath(args[1]),new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(running));
-                    Check(running.Length>0,"target program enumeration finds current-user window processes");
-                    return 0;
-                }
-                if(args.Length==2 && args[0]=="--font-job")
-                { Entry.Main(args); return Environment.ExitCode; }
-                if(args.Length>=2 && args[0]=="elevation")
-                {
-                    var result=FontJobs.Run(new FontJob {Probe=true},true,args.Length>2 ? args[2] : null).GetAwaiter().GetResult();
-                    File.WriteAllText(Path.GetFullPath(args[1]),new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(result));
-                    Check(result.Success,result.Message);
-                    return 0;
-                }
-                if(!new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent())
-                    .IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator))
-                {
-                    var noElevation=FontJobs.Run(new FontJob {Probe=true},false,null).GetAwaiter().GetResult();
-                    Check(!noElevation.Success && noElevation.Message.Contains("UAC"),"permission probe rejects an unelevated worker without changing fonts");
-                }
-                if(args.Length>0 && args[0]=="process")
-                {
-                    string result=Path.GetFullPath(args[2]);
-                    var info=new System.Diagnostics.ProcessStartInfo(Path.GetFullPath(args[1]),"\""+result+"\"") {
-                        UseShellExecute=false,CreateNoWindow=true
-                    };
-                    using(var fixture=System.Diagnostics.Process.Start(info))
-                    try
-                    {
-                        for(int i=0;i<100 && !File.Exists(result);i++) Thread.Sleep(30);
-                        Check(File.ReadAllText(result)=="Arial","hidden target starts with Arial");
-                        long started=fixture.StartTime.ToUniversalTime().Ticks;
-                        string owner=System.Security.Principal.WindowsIdentity.GetCurrent().User.Value;
-                        uint changed=ProcessFonts.Apply(fixture.Id,started,owner,"Georgia",false,false);
-                        Thread.Sleep(150);
-                        Check(changed>0 && File.ReadAllText(result)=="Georgia","in-process font replacement works without redraw");
-                        uint restored=ProcessFonts.Apply(fixture.Id,started,owner,"Georgia",true,true);
-                        Thread.Sleep(150);
-                        Check(restored>0 && File.ReadAllText(result)=="Arial","process font restoration reproduces original");
-                    }
-                    finally {if(!fixture.HasExited) {fixture.Kill();fixture.WaitForExit();} if(File.Exists(result)) File.Delete(result);}
-                    return 0;
-                }
                 string testKey=@"Software\FontDeskTests\"+Guid.NewGuid().ToString("N");
                 using(var fonts=Registry.CurrentUser.CreateSubKey(testKey+@"\Fonts"))
                 {
@@ -204,8 +159,9 @@ namespace FontDesk
                 var desktop=new MemoryDesktop {Value=new WindowsDesktop().Read()};
                 string directory=args.Length==0 ? Path.Combine(Path.GetTempPath(),"FontDesk-verify-"+Guid.NewGuid().ToString("N")) : Path.GetFullPath(args[0]);
                 Directory.CreateDirectory(directory);
-                var settings=new FontSettings(desktop,directory);
-                var view=new MainView(settings,directory);
+                var profile = Path.Combine(directory, "profile-" + Guid.NewGuid().ToString("N"));
+                var settings=new FontSettings(desktop,profile);
+                var view=new MainView(settings,profile);
                 var window=view.Window;
                 window.WindowStartupLocation=WindowStartupLocation.Manual;
                 window.Left=-10000;window.Top=-10000;window.ShowInTaskbar=false;window.ShowActivated=false;
@@ -223,9 +179,47 @@ namespace FontDesk
                 }
                 var list=(ListBox)window.FindName("FontList");
                 Check(list.Items.Count>20 && ((Button)window.FindName("Enhance")).IsEnabled,"local library and enhanced action available");
+                var slider = (Slider)window.FindName("SizeSlider");
+                var sample = (TextBox)window.FindName("Sample");
+                string sampleText = sample.Text;
+                sample.Text = "字选 Test 123"; slider.Value = 46;
+                Check(sample.FontSize == 46, "sample size follows the slider");
+                Click(window,"ResetSample");
+                Check(sample.FontSize == 36 && sample.Text == sampleText, "preview reset restores original text and size");
+                var search = (TextBox)window.FindName("Search");
+                search.Text = "fontdesk_no_such_font_12"; Settle(210);
+                Check(list.Items.Count == 0 && ((Border)window.FindName("NoResults")).IsVisible &&
+                    !((Button)window.FindName("Action")).IsEnabled,"empty search hides stale preview and disables apply");
+                Click(window, "NoResultsAction"); Settle(280);
+                list.SelectedIndex = Math.Min(list.Items.Count-1,list.SelectedIndex+1); Settle(310);
+                var choice = (FontItem)list.SelectedItem;
+                Check(sample.FontFamily == choice.Preview && ((TextBlock)window.FindName("SelectedName")).Text == choice.Title,
+                    "selection updates specimen and comparison");
                 Capture(window,Path.Combine(directory,"local.png"));
+                Click(window, "Favorite");
+                Click(window, "FavoritesFilter"); Settle(240);
+                Check(list.Items.Count == 1 && File.ReadAllLines(Path.Combine(profile,"favorites.txt")).Single() == choice.Face,
+                    "favorites are persisted and filtered");
+                Click(window, "Favorite"); Settle(220);
+                Check(list.Items.Count == 0 && ((Border)window.FindName("NoResults")).IsVisible, "removing last favorite shows a reset route");
+                Click(window,"NoResultsAction"); Settle(250);
+                var original = desktop.Value;
+                list.SelectedItem = choice; Settle(260);
+                Click(window,"Action"); Settle(350);
+                Check(settings.CanRestore && desktop.Value.Roles.All(r=>r.Face == choice.Face), "current account action uses desktop fixture");
+                Click(window,"Restore"); Settle(250);
+                Check(FontSettings.SameFaces(original.Roles,desktop.Value.Roles), "desktop restore uses original backup");
                 Click(window,"OnlineTab");Settle(280);
                 Check(((TextBlock)window.FindName("PageTitle")).Text=="在线字体","online navigation completes");
+                Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(()=>{
+                    var dialog=Application.Current.Windows.OfType<Window>().Single(w=>w.Title=="从链接下载字体");
+                    ((TextBox)dialog.FindName("Address")).Text="http://example.invalid/file.ttf";
+                    Click(dialog,"Accept");Settle(150);
+                    Check(((TextBlock)dialog.FindName("Feedback")).IsVisible,"link dialog rejects non-HTTPS addresses");
+                    Click(dialog,"Back");
+                }));
+                Click(window,"FromLink"); Settle(200);
+                Check(((Button)window.FindName("UseBuiltIn")).IsVisible, "unconfigured source offers the built-in catalog");
                 Click(window,"SourceToggle");Settle(220);
                 Check(((Grid)window.FindName("SourceOverlay")).IsVisible,"custom source selector opens");
                 Capture(window,Path.Combine(directory,"dropdown.png"));
@@ -239,64 +233,51 @@ namespace FontDesk
                     Math.Abs(((Grid)window.FindName("PageContent")).Opacity-1)<.001,"rapid navigation settles on last page");
                 window.Width=890;window.Height=670;Settle(150);
                 Capture(window,Path.Combine(directory,"compact.png"));
+                Check(((ScrollViewer)window.FindName("PreviewArea")).ScrollableHeight < 1,"compact view fits both comparison and application rows");
+                window.Width=880;window.Height=650;Settle(120);
+                Check(((ScrollViewer)window.FindName("PreviewArea")).ScrollableHeight < 1,"minimum window fits default specimen and comparison");
                 Check(((Button)window.FindName("Enhance")).ActualWidth>0,"compact window keeps application controls");
                 string activeBefore = EnhancedFonts.Active;
                 Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(()=>{
-                    var dialog=Application.Current.Windows.OfType<Window>().Single(w=>w.Title=="字体高级应用");
-                    Check(!dialog.AllowsTransparency && dialog.ActualWidth>500,"advanced font options open");
+                    var dialog=Application.Current.Windows.OfType<Window>().Single(w=>w.Title=="全局应用");
                     var form=(StackPanel)dialog.FindName("Form");
-                    var options=(Grid)((ScrollViewer)form.Children[0]).Content;
-                    Check(((CheckBox)options.FindName("RefreshFont")).IsChecked==true &&
-                        ((CheckBox)options.FindName("ForceRegistration")).IsChecked!=true,"advanced options have separate refresh and force defaults");
-                    ((CheckBox)options.FindName("RefreshFont")).IsChecked=false;
-                    ((RadioButton)options.FindName("ProcessScope")).IsChecked=true;
-                    Settle(100);
-                    Check(((StackPanel)options.FindName("ProcessPanel")).Visibility==Visibility.Visible &&
-                        ((CheckBox)options.FindName("ForceRegistration")).Visibility==Visibility.Collapsed &&
-                        ((CheckBox)options.FindName("Administrator")).IsChecked!=true,"process scope exposes selector and uses user permissions");
-                    ((RadioButton)options.FindName("GlobalScope")).IsChecked=true;
-                    ((CheckBox)options.FindName("UseNSudo")).IsChecked=true;
-                    Check(((DockPanel)options.FindName("NSudoPanel")).Visibility==Visibility.Visible &&
-                        !((CheckBox)options.FindName("Administrator")).IsEnabled,"NSudo selection requires elevation and exposes its path");
-                    ((CheckBox)options.FindName("UseNSudo")).IsChecked=false;
-                    ((CheckBox)options.FindName("Administrator")).IsChecked=false;
-                    ((Button)options.FindName("VerifyPermissions")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                    for(int i=0;i<40 && !((Button)options.FindName("VerifyPermissions")).IsEnabled;i++) Settle(50);
-                    Check(((TextBlock)options.FindName("PermissionResult")).Text.Contains("UAC"),
-                        "permission verification reports missing elevation without opening UAC: "+((TextBlock)options.FindName("PermissionResult")).Text);
-                    ((TextBlock)options.FindName("PermissionResult")).Visibility=Visibility.Collapsed;
-                    ((CheckBox)options.FindName("Administrator")).IsChecked=true;
-                    ((CheckBox)options.FindName("RefreshFont")).IsChecked=true;
-                    Settle(150);
-                    Capture(dialog,Path.Combine(directory,"confirm.png"));
+                    var opts=(Grid)((ScrollViewer)form.Children[0]).Content;
+                    Check(((CheckBox)opts.FindName("RefreshFont")).IsChecked==true &&
+                        ((CheckBox)opts.FindName("ForceRegistration")).IsChecked==false, "global confirmation has separate conservative defaults");
+                    Settle(240); Capture(dialog,Path.Combine(directory,"confirm.png"));
                     Click(dialog,"Back");
                 }));
-                Click(window,"Enhance");
-                Settle(180);
-                Check(EnhancedFonts.Active==activeBefore,"cancelled enhancement never changes active mappings");
-                Check(((Button)window.FindName("TargetProgram")).IsEnabled,
-                    "main page exposes a separate target program entry");
+                Click(window,"Enhance"); Settle(180);
+                Check(EnhancedFonts.Active==activeBefore,"cancelled global changes leave settings unchanged");
                 Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(()=>{
-                    var dialog=Application.Current.Windows.OfType<Window>().Single(w=>w.Title=="字体高级应用");
+                    var dialog=Application.Current.Windows.OfType<Window>().Single(w=>w.Title=="关于与许可");
                     var form=(StackPanel)dialog.FindName("Form");
-                    var options=(Grid)((ScrollViewer)form.Children[0]).Content;
-                    Check(((RadioButton)options.FindName("ProcessScope")).IsChecked==true &&
-                        ((StackPanel)options.FindName("ProcessPanel")).Visibility==Visibility.Visible,
-                        "target program entry opens the running program selector directly");
-                    Check((string)((Button)dialog.FindName("Accept")).Content=="注入字体" &&
-                        ((TextBlock)options.FindName("ProcessMethod")).Visibility==Visibility.Visible,
-                        "target mode explicitly exposes font injection");
-                    ((CheckBox)options.FindName("RefreshFont")).IsChecked=false;
-                    ((CheckBox)options.FindName("RestoreOperation")).IsChecked=true;
-                    Check((string)((Button)dialog.FindName("Accept")).Content=="恢复",
-                        "target mode retains independent refresh and restore controls");
-                    ((CheckBox)options.FindName("RestoreOperation")).IsChecked=false;
-                    Settle(250);
-                    Capture(dialog,Path.Combine(directory,"process.png"));
-                    Click(dialog,"Back");
+                    var tabs=(WrapPanel)form.Children[2];
+                    var files=(WrapPanel)form.Children[3];
+                    var doc=(TextBox)dialog.FindName("Document");
+                    Action<WrapPanel,int> choose = (panel,n) => ((Button)panel.Children[n]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    for(int i=0;i<3;i++)
+                    {
+                        choose(files,i);
+                        Check(doc.Text.ToLowerInvariant().Contains("open font license"),"font notice " + i);
+                    }
+                    for (int i=1;i<=2;i++)
+                    {
+                        choose(tabs,i);
+                        Check(doc.Text.Contains("M2-Team and Contributors") && doc.Text.Contains("MIT License"), "main license " + i);
+                        choose(files,1);
+                        Check(doc.Text.Contains(i==1?"5.0.1-Beta4":"4.1.3-Beta1"), "version-specific notice " + i);
+                        if (i==1) { Settle(260); Capture(dialog,Path.Combine(directory,"notices.png")); }
+                        choose(files,2);
+                        Check(doc.Text.Contains("Mouri_Naruto"),"credits " + i);
+                        choose(files,3);
+                        Check(doc.Text.Contains("Eclipse Public License") && doc.Text.Contains("Exhibit A"), "EPL text " + i);
+                    }
+                    Click(dialog,"Accept");
                 }));
-                Click(window,"TargetProgram");Settle(180);
-                Check(EnhancedFonts.Active==activeBefore,"cancelled target selection never mutates global mappings");
+                Click(window,"Notices");Settle(200);
+                Check(!System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceNames().Any(n=>n.EndsWith(".dll")),
+                    "preview packages only data resources");
                 window.Close();
                 return 0;
             }

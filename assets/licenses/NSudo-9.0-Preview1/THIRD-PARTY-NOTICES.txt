@@ -1,0 +1,194 @@
+字选 FontDesk  |  NSudo 9.0 Preview 1 (9.0.2676.0)  |  第三方声明
+========================================================
+
+范围为 x64 版 NSudoAPI.dll 及对应上游项目中可识别的依赖。
+本目录的 License.txt 保留 NSudo 的 MIT 原文和上游项目清单。
+People.txt 为该版本的原作者与贡献者名单。以下补充声明按公开源码
+和构建配置整理，包含可能只在编译时使用的组件。
+
+NSudo 许可原文
+https://github.com/M2TeamArchived/NSudo/blob/9.0-Preview1/License.md
+
+NSudoAPI.dll  SHA-256
+4ff01d4497da85db25d24bef8d391180730b1b8846ca905faa6755d98cabc4fd
+
+
+VC-LTL 5.0.1-Beta4  |  Eclipse Public License 2.0
+========================================================
+Chuyu Team
+Copyright © 2021 Chuyu Team
+
+VC-LTL 5.0.1-Beta4 对应版本的源代码可按 EPL-2.0 从以下地址获取。
+https://github.com/Chuyu-Team/VC-LTL5/tree/v5.0.1-Beta4
+
+Source code for VC-LTL 5.0.1-Beta4 is available under the Eclipse Public
+License 2.0 at the URL above. See EPL-2.0.txt for the license text.
+
+版本记录
+https://github.com/M2TeamArchived/NSudo/blob/9.0-Preview1/Source/Native/Mile.Cpp/Mile.Project/Mile.Project.Runtime.VC-LTL.props
+
+许可依据
+https://www.nuget.org/packages/VC-LTL/5.0.1-Beta4
+https://www.eclipse.org/legal/epl-2.0/
+
+
+M2-Team Common Library  |  MIT
+========================================================
+Mouri_Naruto
+https://github.com/M2TeamArchived/NSudo/blob/9.0-Preview1/Source/Native/NSudoSDK/M2.Base.h
+https://github.com/M2TeamArchived/M2TeamCommonLibrary/blob/master/LICENSE
+
+The MIT License (MIT)
+
+Copyright (c) M2-Team and Contributors. All rights reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+Mouri Internal Library Essentials (Mile.Cpp)  |  MIT
+========================================================
+Mouri_Naruto
+https://github.com/M2TeamArchived/NSudo/blob/9.0-Preview1/Source/Native/Mile.Cpp/Mile.Library/Mile.Windows.cpp
+https://github.com/ProjectMile/Mile.Cpp
+
+MIT License
+
+Copyright (c) Kenji Mouri. All rights reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+Mouri's Internal NT API Collections (MINT)  |  MIT
+========================================================
+https://github.com/M2TeamArchived/NSudo/blob/9.0-Preview1/Source/Native/MINT/MINT.h
+https://github.com/Chuyu-Team/MINT
+
+MINT 的上游头文件保留了 Process Hacker 项目的署名和授权变更说明。
+本次核对的 DLL 与对应版本解压出的文件一致，FontDesk 未修改该文件。
+Process Hacker 原作者的 CC BY 4.0 许可见
+https://creativecommons.org/licenses/by/4.0/
+
+/*
+ * PROJECT:   Mouri's Internal NT API Collections (MINT)
+ * FILE:      MINT.h
+ * PURPOSE:   Definition for the Windows Internal API from ntdll.dll,
+ *            samlib.dll and winsta.dll
+ *
+ * LICENSE:   Relicensed under The MIT License from The CC BY 4.0 License
+ *
+ * DEVELOPER: Mouri_Naruto (Mouri_Naruto AT Outlook.com)
+ */
+
+/*
+ * This file is part of the Process Hacker project - https://processhacker.sf.io/
+ *
+ * You can redistribute this file and/or modify it under the terms of the
+ * Attribution 4.0 International (CC BY 4.0) license.
+ *
+ * You must give appropriate credit, provide a link to the license, and
+ * indicate if changes were made. You may do so in any reasonable manner, but
+ * not in any way that suggests the licensor endorses you or your use.
+ */
+
+MIT License
+
+Copyright (c) Chuyu-Team and Contributors. All rights reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+toml++ 2.4.0  |  MIT
+========================================================
+https://github.com/M2TeamArchived/NSudo/blob/9.0-Preview1/Source/Native/NSudoSDK/toml.hpp
+https://github.com/marzer/tomlplusplus/blob/v2.4.0/LICENSE
+
+MIT License
+
+Copyright (c) Mark Gillard <mark.gillard@outlook.com.au>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+UTF-8 decoder  |  MIT
+========================================================
+toml++ 的 UTF-8 解码器参考了 Bjoern Hoehrmann 的实现。
+https://bjoern.hoehrmann.de/utf-8/decoder/dfa/
+
+Copyright (c) 2008-2009 Bjoern Hoehrmann <bjoern@hoehrmann.de>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

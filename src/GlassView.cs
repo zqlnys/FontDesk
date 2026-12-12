@@ -63,10 +63,6 @@ namespace FontDesk
             SwitchTab(true);
             AnimatePageIn();
         }
-        private void FadeList()
-        {
-            if (Window.IsLoaded && SystemParameters.ClientAreaAnimation) Fade(list, .48, 1, 145);
-        }
         private void PositionPills(bool animate)
         {
             var mode = Element<Button>(online ? "OnlineTab" : "LocalTab");
@@ -109,6 +105,15 @@ namespace FontDesk
                 dialog.IsHitTestVisible=false;
                 double opacity=surface.Opacity;
                 surface.Opacity=0;
+                if (!SystemParameters.ClientAreaAnimation)
+                {
+                    canClose = true;
+                    dialog.Dispatcher.BeginInvoke(new Action(() => {
+                        if (result.HasValue) dialog.DialogResult = result.Value;
+                        else dialog.Close();
+                    }));
+                    return;
+                }
                 var fade=Fade(opacity,0,100);
                 fade.Completed+=(s,e)=>{
                     canClose=true;
@@ -131,6 +136,7 @@ namespace FontDesk
             };
             dialog.Loaded+=(s,e)=>{
                 surface.Opacity=1;
+                if (!SystemParameters.ClientAreaAnimation) return;
                 surface.BeginAnimation(UIElement.OpacityProperty,Fade(0,1,140));
                 slide.BeginAnimation(TranslateTransform.YProperty,Fade(7,0,160));
             };

@@ -15,6 +15,8 @@ namespace FontDesk
     {
         public string Title { get; private set; }
         public string Other { get; private set; }
+        public string Monogram { get { return "\uE753"; } }
+        public System.Windows.Media.FontFamily Preview { get { return new System.Windows.Media.FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"); } }
         public readonly string Id, Filename, Design, Hash;
         public readonly int Size;
         public readonly Uri DownloadUri;

@@ -17,7 +17,8 @@ namespace FontDesk
         public string Title { get; set; }
         public string Other { get; set; }
         public bool Chinese;
-        public FontFamily Preview;
+        public string Monogram { get { return "Aa"; } }
+        public FontFamily Preview { get; set; }
         public HashSet<string> Names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         public bool Matches(string query) { return Names.Any(x => x.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0); }
     }

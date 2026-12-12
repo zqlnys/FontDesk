@@ -79,7 +79,7 @@ namespace FontDesk
         {
             var root = XElement.Parse(xml);
             if (root.Name != "FontDeskMappings" || (string)root.Attribute("version") != "1")
-                throw new InvalidDataException("增强模式备份无效。");
+                throw new InvalidDataException("全局映射备份无效。");
             return Aliases.Select(name => {
                 var row = root.Elements("Map").Single(x => (string)x.Attribute("name") == name);
                 return (bool)row.Attribute("exists") ? row.Value : null;
@@ -148,7 +148,7 @@ namespace FontDesk
                 throw;
             }
         }
-        private static void Recover(IFontMapStore store)
+        internal static void Recover(IFontMapStore store)
         {
             if (store.Pending == null) return;
             var pending = XElement.Parse(store.Pending);
@@ -189,10 +189,12 @@ namespace FontDesk
                     return state!=null && (state.GetValue("RegistrationState")!=null || state.GetValue("RegistrationPending")!=null || state.GetValue("Pending")!=null);
             }
         }
-        internal static async Task Run(string face)
+        internal static async Task Run(string face, bool refresh, bool registration)
         {
             if (face != null) FontMapTransaction.ValidateFace(face);
             string argument = face == null ? "--restore-mappings" : "--apply-mappings " + Convert.ToBase64String(Encoding.UTF8.GetBytes(face));
+            if (refresh) argument += " --refresh";
+            if (face != null && registration) argument += " --registration";
             try
             {
                 using (var process = Process.Start(new ProcessStartInfo(Assembly.GetExecutingAssembly().Location, argument) {
@@ -200,7 +202,7 @@ namespace FontDesk
                 }))
                 {
                     await Task.Run(() => process.WaitForExit());
-                    if (process.ExitCode != 0) throw new IOException("增强模式未完成。请查看管理员窗口中的具体原因。");
+                    if (process.ExitCode != 0) throw new IOException("全局映射未完成。请查看管理员窗口中的具体原因。");
                 }
             }
             catch (Win32Exception ex)
@@ -209,12 +211,12 @@ namespace FontDesk
                 throw;
             }
         }
-        internal static int Worker(string face)
+        internal static int Worker(string face, bool refresh, bool registration)
         {
             try
             {
                 if (!new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator))
-                    throw new UnauthorizedAccessException("增强模式需要管理员权限。");
+                    throw new UnauthorizedAccessException("全局映射需要管理员权限。");
                 using (var mutex = new Mutex(false, @"Global\FontDeskFontMappings"))
                 {
                     bool owned = false;
@@ -223,13 +225,26 @@ namespace FontDesk
                         try { owned = mutex.WaitOne(TimeSpan.FromSeconds(10)); }
                         catch (AbandonedMutexException) { owned = true; }
                         if (!owned) throw new IOException("另一个字体映射操作正在进行。");
-                        if (face != null) EnsureMachineFont(face);
+                        string installed = face == null ? null : EnsureMachineFont(face);
                         using (var store = new RegistryFontMapStore())
                         {
+                            FontMapTransaction.Recover(store);
+                            string previous = store.Active;
                             if (face == null) FontMapTransaction.Restore(store);
                             else FontMapTransaction.Apply(store, face);
+                            try
+                            {
+                                if (registration || FontRegistrations.HasBackup)
+                                    FontRegistrations.Apply(installed, face == null || !registration);
+                            }
+                            catch
+                            {
+                                if (previous == null) FontMapTransaction.Restore(store);
+                                else FontMapTransaction.Apply(store, previous);
+                                throw;
+                            }
                         }
-                        FontLibrary.Broadcast();
+                        if (refresh) FontLibrary.Broadcast();
                     }
                     finally { if (owned) mutex.ReleaseMutex(); }
                 }
@@ -237,26 +252,28 @@ namespace FontDesk
             }
             catch (Exception ex)
             {
-                System.Windows.MessageBox.Show(ex.Message, "字选 · 增强模式", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                System.Windows.MessageBox.Show(ex.Message, "字选 · 全局映射", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
                 return 1;
             }
         }
-        internal static string EnsureMachineFont(string face,string suppliedFile = null)
+        internal static string EnsureMachineFont(string face)
         {
             FontMapTransaction.ValidateFace(face);
             string file = FindFont(Registry.LocalMachine, face);
             if (file != null) return file;
-            file = suppliedFile ?? FindFont(Registry.CurrentUser, face);
+            file = FindFont(Registry.CurrentUser, face);
             if (file == null) throw new IOException("无法定位字体文件，请先安装该字体后重试。");
             if(!FontLibrary.ReadFaces(file).Any(names=>names.Contains(face,StringComparer.OrdinalIgnoreCase)))
                 throw new IOException("字体文件不包含选择的字族。");
+            if (!new[] {".ttf", ".otf", ".ttc"}.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase))
+                throw new IOException("仅支持为所有账户安装 TTF、OTF 或 TTC 字体。");
             var hash = FontLibrary.Sha256(file);
             string target = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "FontDesk-" + hash + Path.GetExtension(file));
             bool copied = false, loaded = false;
             try
             {
                 if (!File.Exists(target)) { File.Copy(file, target); copied = true; }
-                else if (FontLibrary.Sha256(target) != hash) throw new IOException("系统字体目录存在同名的异常文件。");
+                if (FontLibrary.Sha256(target) != hash) throw new IOException("系统字体目录存在同名的异常文件。");
                 if (FontLibrary.AddFontResourceExW(target, 0, IntPtr.Zero) == 0) throw new IOException("系统无法加载该字体。");
                 loaded = true;
                 using (var root = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))

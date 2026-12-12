@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -9,14 +8,14 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("字选 · Windows 字体切换器")]
 [assembly: AssemblyProduct("字选")]
-[assembly: AssemblyVersion("3.2.0.0")]
+[assembly: AssemblyVersion("3.3.0.0")]
+[assembly: AssemblyInformationalVersion("3.3.0-preview.1")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 
 namespace FontDesk
@@ -27,19 +26,14 @@ namespace FontDesk
         {
             AppContext.SetSwitch("Switch.System.Windows.DoNotScaleForDpiChanges", false);
             AppContext.SetSwitch("Switch.System.Windows.DoNotUsePresentationDpiCapabilityTier2OrGreater", false);
-            if (args.Length == 2 && args[0] == "--font-job")
-            {
-                Environment.ExitCode=FontJobs.Worker(args[1]);
-                return;
-            }
             if (args.Length > 0 && (args[0] == "--apply-mappings" || args[0] == "--restore-mappings"))
             {
                 try
                 {
                     string face = args[0] == "--restore-mappings" ? null : System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(args[1]));
-                    Environment.ExitCode = EnhancedFonts.Worker(face);
+                    Environment.ExitCode = EnhancedFonts.Worker(face, args.Contains("--refresh"), face != null && args.Contains("--registration"));
                 }
-                catch (Exception ex) { MessageBox.Show(ex.Message, "字选 · 增强模式"); Environment.ExitCode = 1; }
+                catch (Exception ex) { MessageBox.Show(ex.Message, "字选 · 全局映射"); Environment.ExitCode = 1; }
                 return;
             }
             bool owner;
@@ -70,7 +64,7 @@ namespace FontDesk
         private readonly ScrollViewer preview;
         private List<CatalogFont> hosted = new List<CatalogFont>();
         private CancellationTokenSource catalogLoad;
-        private bool catalogReady, filtering;
+        private bool catalogReady, filtering, switchingPage;
         private string catalogError;
         private object previewSelection;
         private int transition;
@@ -100,6 +94,7 @@ namespace FontDesk
             preferences = new CatalogPreferences(preferencesDirectory ?? FontLibrary.DataDir);
             preview = Element<ScrollViewer>("PreviewArea");
             InitializeGlass();
+            InitializePreview(preferencesDirectory ?? FontLibrary.DataDir);
             Element<Button>("RefreshSource").Click += (s,e) => ReloadCatalog();
             Element<Button>("VpsHintAction").Click += (s,e) => {
                 if (preferences.Address.Length == 0) SourceDialog(preferences.Selected); else ReloadCatalog();
@@ -108,7 +103,7 @@ namespace FontDesk
             ReadCurrent();
             Element<Button>("LocalTab").Click += (s,e) => Navigate(false);
             Element<Button>("OnlineTab").Click += (s,e) => Navigate(true);
-            search.TextChanged += (s,e) => Filter(null);
+            search.TextChanged += (s,e) => { if (!switchingPage) Filter(null); };
             list.SelectionChanged += (s,e) => { if (!filtering) RenderSelection(); };
             action.Click += async (s,e) => await Run(Act);
             restore.Click += async (s,e) => await Run(async delegate {
@@ -121,7 +116,6 @@ namespace FontDesk
             };
             Element<Button>("License").Click += (s,e) => LicenseDialog();
             Element<Button>("Enhance").Click += (s,e) => ConfirmEnhancement(false);
-            Element<Button>("TargetProgram").Click += (s,e) => ConfirmEnhancement(false,true);
             Element<Button>("RestoreEnhanced").Click += (s,e) => ConfirmEnhancement(true);
             Element<Button>("FromLink").Click += async (s,e) => {
                 var uri = LinkDialog(false,null);
@@ -143,7 +137,7 @@ namespace FontDesk
                 if (cancellation != null) cancellation.Cancel();
             };
             SwitchTab(false);
-            status.Text = String.Format("本机可用字体 {0} 款。选择字体即可预览，也可以把字体文件拖入窗口。", local.Count);
+            status.Text = "可将 TTF、OTF 或 TTC 字体文件拖入窗口。";
             InitializeWindowMotion();
             UpdateEnhancedState();
         }
@@ -154,30 +148,37 @@ namespace FontDesk
             var selected = local.FirstOrDefault(x => x.Names.Contains(currentFace));
             var display = selected == null ? currentFace : selected.Title;
             var faces = roles.Select(x => x.Face).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-            Element<TextBlock>("Current").Text = faces.Length == 1 ? "当前系统字体　" + display : "当前系统字体　多种字体（桌面图标使用 " + display + "）";
+            Element<TextBlock>("Current").Text = faces.Length == 1 ? display : "桌面图标使用 " + display + "，其他位置使用不同字体";
+            Element<TextBlock>("CurrentSample").FontFamily = selected == null ? new FontFamily(currentFace) : selected.Preview;
+            Element<TextBlock>("CurrentName").Text = display;
         }
         private void SwitchTab(bool value)
         {
             bool switched = value != online;
+            if (switched && !online && list.SelectedItem is FontItem) lastLocal = ((FontItem)list.SelectedItem).Face;
             online = value;
+            Show("FavoritesFilter", !value);
+            Show("Import", !value);
+            Show("GlobalRow", !value);
             Element<TextBlock>("PageTitle").Text = value ? "在线字体" : "本机字体";
             Show("FromLink", value);
             Show("SourcePicker", value);
             if (!value || !preferences.UseVps) StopCatalogLoad();
+            switchingPage = true;
             search.Clear();
             var chosen = Element<Button>(online ? "OnlineTab" : "LocalTab");
             var other = Element<Button>(online ? "LocalTab" : "OnlineTab");
             chosen.FontWeight = FontWeights.SemiBold; other.FontWeight = FontWeights.Normal;
             Show("EditSource",preferences.UseVps);
-            Filter(online ? null : currentFace);
+            try { Filter(online ? null : (switched ? lastLocal ?? currentFace : currentFace)); }
+            finally { switchingPage = false; }
             Window.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded,new Action(() => PositionPills(true)));
-            if (switched) FadeList();
             if (online)
             {
                 if (preferences.UseVps && !catalogReady && catalogLoad == null && preferences.Address.Length > 0) ReloadCatalog();
                 else status.Text = preferences.UseVps ? (preferences.Address.Length == 0 ? "点「编辑源」填写地址，或点「＋」添加其他字体源。" : "当前源　" + preferences.Selected.Name) : "内置字体库 · Google Fonts";
             }
-            else if (switched) status.Text = "本机可用字体 " + local.Count + " 款。";
+            else if (switched) status.Text = "可将 TTF、OTF 或 TTC 字体文件拖入窗口。";
         }
         private void StopCatalogLoad()
         {
@@ -223,12 +224,15 @@ namespace FontDesk
                     IEnumerable<CatalogFont> items = preferences.UseVps ? (IEnumerable<CatalogFont>)hosted : CatalogFont.Entries;
                     list.ItemsSource = items.Where(x => (x.Title + " " + x.Other).IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
                 }
-                else list.ItemsSource = local.Where(x => x.Matches(query)).ToList();
+                else list.ItemsSource = local.Where(x => (!onlyFavorites || favorites.Contains(x.Face)) && x.Matches(query)).ToList();
                 var row = prefer == null ? null : list.Items.OfType<FontItem>().FirstOrDefault(x => x.Names.Contains(prefer));
                 if (row != null) list.SelectedItem = row;
                 else if (list.Items.Count > 0) list.SelectedIndex = 0;
                 if (list.SelectedItem != null) list.ScrollIntoView(list.SelectedItem);
             } finally { filtering = false; }
+            Element<TextBlock>("FontCount").Text = list.Items.Count + " 款字体";
+            Show("ClearSearch", search.Text.Length > 0);
+            Show("SearchShortcut", search.Text.Length == 0);
             Element<TextBlock>("Empty").Text = VpsEmpty ? (catalogLoad != null ? "正在读取…" : "暂无字体") : "没有找到匹配的字体";
             Show("Empty", list.Items.Count == 0);
             RenderSelection();
@@ -242,24 +246,30 @@ namespace FontDesk
         {
             var remote = list.SelectedItem as CatalogFont;
             var font = list.SelectedItem as FontItem ?? Installed(remote);
-            Element<TextBlock>("Section").Text = online ? preferences.Selected.Name : "字体预览";
+            UpdateFavorite(font);
+            Element<TextBlock>("ScopeTitle").Text = online ? "字体安装" : "当前账户";
+            Show("Restore", !online);
+            Show("Current", !online);
+            Show("OnlineState", online);
+            Element<TextBlock>("OnlineState").Text = font == null ? "下载的字体将安装到当前账户" : "已安装到本机";
+            if (online && remote == null) Element<TextBlock>("OnlineState").Text = "请先选择一款在线字体";
+            Element<TextBlock>("Section").Text = online ? preferences.Selected.Name : "所选字体";
             Element<TextBlock>("FamilyTitle").Text = remote != null ? remote.Title : (font != null ? font.Title : (VpsEmpty ? preferences.Selected.Name : "请选择字体"));
-            action.Content = remote == null ? "应用到系统" : (font == null ? "下载并导入" : "在本机字体中查看");
+            action.Content = online ? (font == null ? "下载并导入" : "在本机中查看") : "应用字体";
             action.IsEnabled = !busy && list.SelectedItem != null;
             restore.IsEnabled = !busy && settings.CanRestore;
             Element<Button>("Enhance").IsEnabled = !busy && font != null;
-            Element<Button>("TargetProgram").IsEnabled = !busy && font != null;
-            Element<Button>("RestoreEnhanced").IsEnabled = !busy && EnhancedFonts.HasChanges;
+            Element<Button>("RestoreEnhanced").IsEnabled = !busy && canRestoreMappings;
             object selection = list.SelectedItem;
             if (selection != null && Object.ReferenceEquals(previewSelection, selection)) return;
-            bool animate = Window.IsVisible && SystemParameters.ClientAreaAnimation && previewSelection != null && selection != null;
+            bool animate = !switchingPage && Window.IsVisible && SystemParameters.ClientAreaAnimation && previewSelection != null && selection != null;
             previewSelection = selection;
             int version = ++transition;
             if (!animate)
             {
                 preview.BeginAnimation(UIElement.OpacityProperty, null);
                 PaintPreview(remote, font);
-                if (Window.IsVisible && selection != null && SystemParameters.ClientAreaAnimation) Fade(preview, 0.4, 1, 140);
+                if (!switchingPage && Window.IsVisible && selection != null && SystemParameters.ClientAreaAnimation) Fade(preview, 0.4, 1, 140);
                 return;
             }
             var fadeOut = Fade(preview.Opacity, 0.08, 75);
@@ -283,6 +293,13 @@ namespace FontDesk
         private void PaintPreview(CatalogFont remote, FontItem font)
         {
             Show("PreviewCard", font != null || remote != null);
+            Show("PreviewTools", font != null);
+            Show("NoResults", list.SelectedItem == null && !VpsEmpty);
+            bool starredEmpty = onlyFavorites && !online && search.Text.Length == 0;
+            Element<TextBlock>("NoResultsTitle").Text = starredEmpty ? "还没有收藏字体" : "没有找到匹配的字体";
+            Element<TextBlock>("NoResultsText").Text = starredEmpty ? "点击字体预览右上角的星标，就能在这里快速找到它。" : "试试其他中文名或英文名，或清除当前筛选。";
+            preview.ScrollToTop();
+            Show("UseBuiltIn", catalogLoad == null);
             Show("VpsHint", VpsEmpty);
             if (VpsEmpty)
             {
@@ -298,6 +315,7 @@ namespace FontDesk
             if (font != null)
             {
                 sample.FontFamily = font.Preview;
+                Element<TextBlock>("SelectedName").Text = font.Title;
                 foreach (string name in new[] {"Latin", "MenuSample", "BodySample"}) Element<TextBlock>(name).FontFamily = font.Preview;
             }
             if (remote != null)
@@ -321,7 +339,7 @@ namespace FontDesk
         }
         private void EnableInputs(bool value)
         {
-            foreach (var n in new[]{"LocalTab","OnlineTab","Import","License","FromLink","SourcePicker","VpsHintAction","Search","FontList","Action","Restore","Enhance","TargetProgram","RestoreEnhanced"}) ((UIElement)Window.FindName(n)).IsEnabled = value;
+            foreach (var n in new[]{"LocalTab","OnlineTab","Import","License","FromLink","SourcePicker","VpsHintAction","UseBuiltIn","Search","FontList","Action","Restore","Enhance","Favorite","FavoritesFilter","ClearSearch","NoResultsAction","RestoreEnhanced"}) ((UIElement)Window.FindName(n)).IsEnabled = value;
         }
         private async Task Act()
         {
@@ -335,7 +353,7 @@ namespace FontDesk
             }
             var remote = (CatalogFont)list.SelectedItem;
             var existing = Installed(remote);
-            if (existing != null) { SwitchTab(false); Filter(existing.Face); status.Text = "已选中本机安装的字体。"; return; }
+            if (existing != null) { SetFavorites(false); SwitchTab(false); Filter(existing.Face); status.Text = "已选中本机安装的字体。"; return; }
             if (remote.DownloadUri != null) { await DownloadLink(remote.DownloadUri, remote.Hash); return; }
             string stage = Path.Combine(Path.GetTempPath(), "FontDesk-" + Guid.NewGuid().ToString("N") + ".ttf");
             using (var token = new CancellationTokenSource())
@@ -374,8 +392,8 @@ namespace FontDesk
             }
             if (count > 0)
             {
-                local = await Task.Run(() => FontLibrary.All()); SwitchTab(false); Filter(first);
-                status.Text = "已导入 " + count + " 个字体文件。预览后点击「应用到系统」即可切换。";
+                local = await Task.Run(() => FontLibrary.All()); SetFavorites(false); SwitchTab(false); Filter(first);
+                status.Text = "已导入 " + count + " 个字体文件。预览后点击「应用字体」即可切换。";
             }
             if (errors.Count > 0)
             {

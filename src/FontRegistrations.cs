@@ -11,6 +11,15 @@ namespace FontDesk
         private static readonly string[] Families = {
             "Segoe UI", "Microsoft YaHei", "SimSun", "SimHei", "Tahoma", "Microsoft Sans Serif"
         };
+        internal static bool HasBackup
+        {
+            get
+            {
+                using (var root = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
+                using (var state = root.OpenSubKey(@"SOFTWARE\FontDesk\EnhancedFonts"))
+                    return state != null && (state.GetValue("RegistrationState") != null || state.GetValue("RegistrationPending") != null);
+            }
+        }
         private static bool Managed(string name)
         {
             return Families.Any(f => name.StartsWith(f+" ",StringComparison.OrdinalIgnoreCase) ||

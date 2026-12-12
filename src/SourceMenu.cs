@@ -75,16 +75,19 @@ namespace FontDesk
             overlay.Visibility=Visibility.Visible; overlay.IsHitTestVisible=true;
             menu.BeginAnimation(UIElement.OpacityProperty,null); menu.Opacity=1;
             var slide=new TranslateTransform(); menu.RenderTransform=slide;
-            menu.BeginAnimation(UIElement.OpacityProperty,Fade(0,1,160));
-            slide.BeginAnimation(TranslateTransform.YProperty,Fade(-10,0,190));
-            int i=0;
-            foreach(var button in Element<StackPanel>("SourceButtons").Children.OfType<Button>())
+            if (SystemParameters.ClientAreaAnimation)
             {
-                var move=new TranslateTransform(); button.RenderTransform=move;
-                var opacity=Fade(0,1,120); opacity.BeginTime=TimeSpan.FromMilliseconds(Math.Min(i,5)*14);
-                button.BeginAnimation(UIElement.OpacityProperty,opacity);
-                var motion=Fade(-5,0,160); motion.BeginTime=opacity.BeginTime;
-                move.BeginAnimation(TranslateTransform.YProperty,motion); i++;
+                menu.BeginAnimation(UIElement.OpacityProperty,Fade(0,1,160));
+                slide.BeginAnimation(TranslateTransform.YProperty,Fade(-10,0,190));
+                int i=0;
+                foreach(var button in Element<StackPanel>("SourceButtons").Children.OfType<Button>())
+                {
+                    var move=new TranslateTransform(); button.RenderTransform=move;
+                    var opacity=Fade(0,1,120); opacity.BeginTime=TimeSpan.FromMilliseconds(Math.Min(i,5)*14);
+                    button.BeginAnimation(UIElement.OpacityProperty,opacity);
+                    var motion=Fade(-5,0,160); motion.BeginTime=opacity.BeginTime;
+                    move.BeginAnimation(TranslateTransform.YProperty,motion); i++;
+                }
             }
             Element<StackPanel>("SourceButtons").Children.OfType<Button>().First(b=>(string)b.Tag==preferences.Selected.Id).Focus();
         }
@@ -94,6 +97,13 @@ namespace FontDesk
             sourceMenuOpen=false; int generation=++menuGeneration;
             var menu=Element<Border>("SourceMenu");
             Element<Grid>("SourceOverlay").IsHitTestVisible=false;
+            if (!SystemParameters.ClientAreaAnimation)
+            {
+                Element<Grid>("SourceOverlay").Visibility = Visibility.Collapsed;
+                Element<Button>("SourceToggle").Focus();
+                if (after!=null) after();
+                return;
+            }
             var fade=Fade(menu.Opacity,0,110);
             fade.Completed+=(s,e)=>{
                 if (generation!=menuGeneration) return;
@@ -108,8 +118,14 @@ namespace FontDesk
         private void Navigate(bool nextOnline)
         {
             int generation=++navigationGeneration;
-            if (nextOnline==online) { AnimatePageIn(); return; }
+            if (nextOnline==online)
+            {
+                Element<Grid>("PageContent").BeginAnimation(UIElement.OpacityProperty, null);
+                list.BeginAnimation(UIElement.OpacityProperty, null);
+                return;
+            }
             CloseSourceMenu(null);
+            if (!SystemParameters.ClientAreaAnimation) { SwitchTab(nextOnline); return; }
             var page=Element<Grid>("PageContent");
             var fade=Fade(page.Opacity,.12,55);
             fade.Completed+=(s,e)=>{
@@ -122,7 +138,10 @@ namespace FontDesk
         private void AnimatePageIn()
         {
             var page=Element<Grid>("PageContent");
-            page.RenderTransform=Transform.Identity;
+            if (!SystemParameters.ClientAreaAnimation) return;
+            var slide = new TranslateTransform();
+            page.RenderTransform = slide;
+            slide.BeginAnimation(TranslateTransform.YProperty, Fade(online ? 5 : -5, 0, 165));
             page.BeginAnimation(UIElement.OpacityProperty,Fade(.12,1,130));
             list.BeginAnimation(UIElement.OpacityProperty,Fade(.2,1,130));
         }

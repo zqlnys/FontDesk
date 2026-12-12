@@ -1,160 +1,255 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
- xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="字选 · Windows 字体切换器"
- Width="1120" Height="780" MinWidth="880" MinHeight="660" WindowStyle="SingleBorderWindow"
- AllowsTransparency="False" Background="#F3F5F8" WindowStartupLocation="CenterScreen"
- FontFamily="Microsoft YaHei UI" FontSize="14" Foreground="#20252C"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="字选 · FontDesk 3.3 预览版"
+ Width="1112" Height="768" MinWidth="880" MinHeight="650" WindowStyle="SingleBorderWindow"
+ AllowsTransparency="False" Background="#F6F9FD" WindowStartupLocation="CenterScreen"
+ FontFamily="Microsoft YaHei UI" FontSize="14" Foreground="#1F3047"
  Language="zh-CN" UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextRenderingMode="ClearType" TextOptions.TextFormattingMode="Display">
  <Border x:Name="Shell" Background="{StaticResource WindowGlass}">
   <Grid>
-   <Grid.RowDefinitions><RowDefinition Height="44"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-   <Grid Margin="20,0,8,0">
-    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-     <Border Background="White" Width="16" Height="16" Margin="0,0,9,0"/>
-     <TextBlock Text="字选" FontSize="13" VerticalAlignment="Center"/>
-     <TextBlock Text="3.2" FontSize="11" Foreground="#858D98" VerticalAlignment="Center" Margin="8,0,0,0"/>
-    </StackPanel>
-    <StackPanel x:Name="CaptionButtons" HorizontalAlignment="Right" Orientation="Horizontal">
-     <Button x:Name="Minimize" Style="{StaticResource CaptionButton}" ToolTip="最小化" AutomationProperties.Name="最小化">
-      <Path Data="M0,5 L10,5" Stroke="#39424B" StrokeThickness="1"/>
-     </Button>
-     <Button x:Name="Maximize" Style="{StaticResource CaptionButton}" ToolTip="最大化" AutomationProperties.Name="最大化或还原">
-      <Path x:Name="MaxGlyph" Data="M0,0 L10,0 10,10 0,10 Z" Stroke="#39424B" StrokeThickness="1"/>
-     </Button>
-     <Button x:Name="Close" Style="{StaticResource CaptionButton}" ToolTip="关闭" AutomationProperties.Name="关闭">
-      <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="#39424B" StrokeThickness="1"/>
-     </Button>
-    </StackPanel>
-   </Grid>
-   <Grid Grid.Row="1">
-    <Grid.ColumnDefinitions><ColumnDefinition Width="250"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-    <Grid Margin="16,16,14,16">
-     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-     <StackPanel Margin="12,0,0,22">
-      <TextBlock Text="字体与个性化" FontSize="20" FontWeight="SemiBold"/>
-      <TextBlock Text="预览、安装与应用字体" FontSize="12" Foreground="#747D89" Margin="0,6,0,0"/>
-     </StackPanel>
-     <Grid x:Name="ModeTrack" Grid.Row="1" Margin="0,0,0,20">
-      <Canvas IsHitTestVisible="False"><Border x:Name="ModeThumb" Background="#E6EBF2" CornerRadius="5">
-       <Border Background="#628CB4" Width="3" Height="18" CornerRadius="2" HorizontalAlignment="Left"/>
-      </Border></Canvas>
-      <StackPanel>
-       <Button x:Name="LocalTab" Style="{StaticResource Navigation}" Height="42">
-        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8A5;" FontFamily="Segoe Fluent Icons" FontSize="17" Margin="0,0,13,0" VerticalAlignment="Center"/><TextBlock Text="本机字体" VerticalAlignment="Center"/></StackPanel>
+   <Grid.ColumnDefinitions><ColumnDefinition Width="272"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+   <Grid.RowDefinitions><RowDefinition Height="46"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+   <Border Grid.RowSpan="2" Background="#ECF3FB" BorderBrush="#E0E9F4" BorderThickness="0,0,1,0"/>
+   <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="21,3,0,0">
+    <Border Background="White" Width="18" Height="18" Margin="0,0,10,0"/>
+    <TextBlock Text="字选" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center"/>
+    <TextBlock Text="FontDesk" FontFamily="Segoe UI Semibold" Foreground="#506884" VerticalAlignment="Center" Margin="8,0,0,0"/>
+   </StackPanel>
+   <StackPanel x:Name="CaptionButtons" Grid.Column="1" HorizontalAlignment="Right" Orientation="Horizontal" VerticalAlignment="Top">
+    <Button x:Name="Minimize" Style="{StaticResource CaptionButton}" ToolTip="最小化" AutomationProperties.Name="最小化">
+     <Path Data="M0,5 L10,5" Stroke="#39424B" StrokeThickness="1"/>
+    </Button>
+    <Button x:Name="Maximize" Style="{StaticResource CaptionButton}" ToolTip="最大化" AutomationProperties.Name="最大化或还原">
+     <Path x:Name="MaxGlyph" Data="M0,0 L10,0 10,10 0,10 Z" Stroke="#39424B" StrokeThickness="1"/>
+    </Button>
+    <Button x:Name="Close" Style="{StaticResource CaptionButton}" ToolTip="关闭" AutomationProperties.Name="关闭">
+     <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="#39424B" StrokeThickness="1"/>
+    </Button>
+   </StackPanel>
+   <Grid Grid.Row="1" Margin="15,10,15,12">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <Border Background="#DFEAF7" CornerRadius="20" Padding="3" Margin="1,0,1,14">
+     <Grid x:Name="ModeTrack">
+      <Canvas IsHitTestVisible="False"><Border x:Name="ModeThumb" Background="White" CornerRadius="18" BorderBrush="#D6E2F1" BorderThickness="1"/></Canvas>
+      <UniformGrid Columns="2">
+       <Button x:Name="LocalTab" Style="{StaticResource Navigation}" AutomationProperties.Name="本机字体">
+        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8D2;" Style="{StaticResource Icon}"/><TextBlock Text="本机字体" VerticalAlignment="Center"/></StackPanel>
        </Button>
-       <Button x:Name="OnlineTab" Style="{StaticResource Navigation}" Height="42" Margin="0,4,0,0">
-        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE774;" FontFamily="Segoe Fluent Icons" FontSize="17" Margin="0,0,13,0" VerticalAlignment="Center"/><TextBlock Text="在线字体" VerticalAlignment="Center"/></StackPanel>
+       <Button x:Name="OnlineTab" Style="{StaticResource Navigation}" AutomationProperties.Name="在线字体">
+        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE774;" Style="{StaticResource Icon}"/><TextBlock Text="在线字体" VerticalAlignment="Center"/></StackPanel>
        </Button>
-      </StackPanel>
+      </UniformGrid>
      </Grid>
-     <TextBox x:Name="Search" Grid.Row="2" Tag="查找字体" AutomationProperties.Name="搜索字体" Margin="2,0,2,10"/>
-     <Grid Grid.Row="3">
-      <ListBox x:Name="FontList" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-       AutomationProperties.Name="字体列表" VirtualizingStackPanel.IsVirtualizing="True" VirtualizingStackPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel">
-       <ListBox.ItemTemplate><DataTemplate><StackPanel>
-        <TextBlock Text="{Binding Title}" FontSize="13" TextTrimming="CharacterEllipsis"/>
-        <TextBlock Text="{Binding Other}" FontSize="11" Foreground="#7A8491" TextTrimming="CharacterEllipsis" Margin="0,4,0,0">
-         <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding Other}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
-        </TextBlock>
-       </StackPanel></DataTemplate></ListBox.ItemTemplate>
-      </ListBox>
-      <TextBlock x:Name="Empty" Text="没有找到匹配的字体" Visibility="Collapsed" Foreground="#78818D" TextWrapping="Wrap" TextAlignment="Center" Margin="8,20" IsHitTestVisible="False"/>
-     </Grid>
-     <Button x:Name="FromLink" Grid.Row="4" Content="从链接下载…" Margin="2,12,2,0" Visibility="Collapsed"/>
+    </Border>
+    <Grid Grid.Row="1" Margin="2,0">
+     <TextBox x:Name="Search" Tag="搜索字体" FontSize="13" Padding="33,6,48,6" AutomationProperties.Name="搜索字体" Height="37" Background="White" VerticalContentAlignment="Center"/>
+     <TextBlock Text="&#xE721;" Style="{StaticResource Icon}" Foreground="#53708A" HorizontalAlignment="Left" Margin="11,0,0,0" IsHitTestVisible="False"/>
+     <TextBlock x:Name="SearchShortcut" Text="Ctrl F" FontFamily="Segoe UI" Foreground="#778799" FontSize="12" IsHitTestVisible="False" HorizontalAlignment="Right" Margin="0,0,12,0" VerticalAlignment="Center"/>
+     <Button x:Name="ClearSearch" Style="{StaticResource Quiet}" HorizontalAlignment="Right" Width="30" Margin="0,0,3,0" AutomationProperties.Name="清空搜索">
+      <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" FontSize="11" Margin="0"/>
+     </Button>
     </Grid>
-    <Grid x:Name="PageContent" Grid.Column="1" Margin="22,16,30,12">
-     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-     <Grid Margin="0,0,0,20">
-      <StackPanel>
-       <TextBlock Text="个性化  /  字体" FontSize="12" Foreground="#7B8491" Margin="1,0,0,9"/>
-       <TextBlock x:Name="PageTitle" Text="本机字体" FontSize="29" FontWeight="SemiBold"/>
-      </StackPanel>
-      <Button x:Name="Import" Content="导入字体" HorizontalAlignment="Right" VerticalAlignment="Bottom" Padding="18,7"/>
-     </Grid>
-     <Grid x:Name="SourcePicker" Grid.Row="1" Visibility="Collapsed" Margin="0,0,0,14">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <TextBlock Text="字体源" FontSize="12" Foreground="#66717F" VerticalAlignment="Center" Margin="0,0,12,0"/>
-      <StackPanel Grid.Column="1" Orientation="Horizontal">
-       <Button x:Name="SourceToggle" Style="{StaticResource SourceTrigger}" Width="205" Height="36" Padding="12,0" AutomationProperties.Name="选择字体源">
-        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-         <TextBlock x:Name="SourceLabel" Text="默认配置" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-         <Path Grid.Column="1" Data="M0,0 L4,4 8,0" Stroke="#667480" StrokeThickness="1" Margin="10,0,0,0" VerticalAlignment="Center"/>
+    <Grid Grid.Row="2" Height="42" Margin="9,0,1,0">
+     <TextBlock x:Name="FontCount" Style="{StaticResource Meta}" VerticalAlignment="Center"/>
+     <Button x:Name="FavoritesFilter" Style="{StaticResource Quiet}" HorizontalAlignment="Right" Height="28" AutomationProperties.Name="只看收藏">
+      <StackPanel Orientation="Horizontal"><TextBlock x:Name="FilterIcon" Style="{StaticResource Icon}" Text="&#xE734;" FontSize="13" Margin="0,0,6,0"/><TextBlock Text="只看收藏"/></StackPanel>
+     </Button>
+    </Grid>
+    <Grid Grid.Row="3">
+     <ListBox x:Name="FontList" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+      AutomationProperties.Name="字体列表" VirtualizingStackPanel.IsVirtualizing="True" VirtualizingStackPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel">
+      <ListBox.ItemTemplate><DataTemplate>
+       <Grid ToolTip="{Binding Title}">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+        <TextBlock Text="{Binding Monogram}" FontFamily="{Binding Preview}" FontSize="18" Foreground="#56759B" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+         <TextBlock Text="{Binding Title}" FontSize="13" TextTrimming="CharacterEllipsis"/>
+         <TextBlock Text="{Binding Other}" FontSize="11" Foreground="#61758B" TextTrimming="CharacterEllipsis" Margin="0,3,0,0">
+          <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding Other}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+         </TextBlock>
+        </StackPanel>
+       </Grid>
+      </DataTemplate></ListBox.ItemTemplate>
+     </ListBox>
+     <TextBlock x:Name="Empty" Visibility="Collapsed" Foreground="#596F87" TextAlignment="Center" Margin="8,20" IsHitTestVisible="False"/>
+    </Grid>
+    <Grid Grid.Row="4" Margin="2,12,0,0">
+     <Button x:Name="Notices" Style="{StaticResource Quiet}" HorizontalAlignment="Left" AutomationProperties.Name="关于与开源许可">
+      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE946;" Style="{StaticResource Icon}" FontSize="14"/><TextBlock Text="关于与许可"/></StackPanel>
+     </Button>
+     <TextBlock Text="3.3 预览版" FontSize="11" Foreground="#637991" Margin="0,0,8,0" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+    </Grid>
+   </Grid>
+   <Grid x:Name="PageContent" Grid.Row="1" Grid.Column="1" Margin="28,8,28,14">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <Grid x:Name="PageHeading" Margin="1,0,0,18">
+     <TextBlock x:Name="PageTitle" FontWeight="SemiBold" FontSize="26" VerticalAlignment="Center"/>
+     <Button x:Name="Import" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="导入字体">
+      <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE8B5;"/><TextBlock Text="导入字体"/></StackPanel>
+     </Button>
+     <Button x:Name="FromLink" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="从链接下载" Visibility="Collapsed">
+      <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE71B;"/><TextBlock Text="从链接下载"/></StackPanel>
+     </Button>
+    </Grid>
+    <Grid x:Name="SourcePicker" Grid.Row="1" Visibility="Collapsed" Margin="1,0,0,14">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <TextBlock Text="字体源" Style="{StaticResource Meta}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+     <StackPanel Grid.Column="1" Orientation="Horizontal">
+      <Button x:Name="SourceToggle" Style="{StaticResource SourceTrigger}" Width="205" Height="36" Padding="12,0" AutomationProperties.Name="选择字体源">
+       <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <TextBlock x:Name="SourceLabel" Text="默认配置" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        <Path Grid.Column="1" Data="M0,0 L4,4 8,0" Stroke="#667480" StrokeThickness="1" Margin="10,0,0,0" VerticalAlignment="Center"/>
+       </Grid>
+      </Button>
+      <Button x:Name="AddSource" Width="36" Margin="7,0,0,0" Padding="0" ToolTip="添加字体源" AutomationProperties.Name="添加字体源"><TextBlock Style="{StaticResource Icon}" Text="&#xE710;" Margin="0"/></Button>
+     </StackPanel>
+     <StackPanel Grid.Column="2" Orientation="Horizontal">
+      <Button x:Name="EditSource" Content="编辑源" Style="{StaticResource Quiet}"/>
+      <Button x:Name="RefreshSource" Content="刷新" Style="{StaticResource Quiet}" Visibility="Collapsed"/>
+     </StackPanel>
+    </Grid>
+    <ScrollViewer x:Name="PreviewArea" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,0,14" CanContentScroll="False">
+     <StackPanel>
+      <Border x:Name="PreviewCard" Style="{StaticResource Card}" CornerRadius="14">
+       <StackPanel>
+        <Border CornerRadius="13,13,0,0" Background="{StaticResource Sky}">
+         <Grid x:Name="Scene" MinHeight="221">
+          <Viewbox x:Name="Landscape" IsHitTestVisible="False" HorizontalAlignment="Right" VerticalAlignment="Bottom" Stretch="Uniform" StretchDirection="Both" MaxHeight="221">
+           <Canvas Width="526" Height="220">
+            <Canvas.OpacityMask>
+             <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+              <GradientStop Offset="0" Color="#00FFFFFF"/>
+              <GradientStop Offset=".36" Color="#4AFFFFFF"/>
+              <GradientStop Offset=".8" Color="#FFFFFFFF"/>
+             </LinearGradientBrush>
+            </Canvas.OpacityMask>
+            <Ellipse Canvas.Left="326" Canvas.Top="38" Width="85" Height="85" Fill="#D0FFFFFF"/>
+            <Path Fill="#ADCFEA" Opacity=".58" Data="M22,220 Q127,199 177,174 L202,162 212,161 260,131 274,134 292,127 314,110 325,113 353,95 361,98 383,81 400,91 413,88 427,101 456,117 475,109 486,110 526,82 526,220 Z"/>
+            <Path Fill="#C1DAF0" Data="M36,220 L180,171 193,174 221,168 260,158 278,159 305,148 329,144 360,138 382,122 394,123 428,101 443,99 474,76 485,82 490,79 526,106 526,220 Z"/>
+            <Path Fill="#9DC3E5" Data="M104,220 Q182,201 234,197 L288,181 327,177 355,163 378,160 398,150 423,147 438,136 454,136 483,118 492,121 526,106 526,220 Z"/>
+            <Path Fill="#C9DFF1" Data="M9,220 Q112,199 154,184 L171,183 197,170 219,163 234,154 263,152 292,143 309,148 345,169 359,170 401,185 468,213 510,220 Z"/>
+            <Path Fill="#86AFD5" Data="M245,220 Q301,206 347,204 L394,191 428,186 447,173 463,172 491,154 506,155 526,143 526,220 Z"/>
+            <Path Fill="#6B96C2" Data="M370,220 Q430,215 456,205 L475,202 500,190 512,185 526,181 526,220 Z"/>
+            <Path Stroke="#6285AA" StrokeThickness="1.35" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M278,66 Q283,65 287,70 Q290,64 296,63 M306,53 Q309,52 312,55 Q314,51 318,51 M302,77 Q305,77 308,80 Q310,76 314,76"/>
+           </Canvas>
+          </Viewbox>
+          <Grid x:Name="SceneContent" Margin="26,20,22,22">
+           <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+           <DockPanel>
+            <Button x:Name="Favorite" Style="{StaticResource Quiet}" DockPanel.Dock="Right" VerticalAlignment="Top" Background="#BFFFFFFF" BorderBrush="#BFDAE6F3" Padding="11,3" AutomationProperties.Name="收藏所选字体">
+             <StackPanel Orientation="Horizontal"><TextBlock x:Name="Star" Style="{StaticResource Icon}" Text="&#xE734;" Margin="0,0,6,0"/><TextBlock x:Name="FavoriteText" Text="收藏"/></StackPanel>
+            </Button>
+            <StackPanel>
+             <TextBlock x:Name="Section" Style="{StaticResource Meta}"/>
+             <TextBlock x:Name="FamilyTitle" ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,4,10,0"/>
+            </StackPanel>
+           </DockPanel>
+           <StackPanel x:Name="Specimen" Grid.Row="1" VerticalAlignment="Center" Margin="0,13,0,0">
+            <TextBox x:Name="Sample" Text="山川湖海，日月星辰。" Foreground="#193656" FontSize="36" Background="Transparent" BorderThickness="0" Padding="0" Margin="-2,0,0,0" TextWrapping="Wrap" AcceptsReturn="True" MaxHeight="178" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="自定义预览文字" ToolTip="点击修改预览文字"/>
+            <TextBlock x:Name="Latin" Text="The quick brown fox  ·  0123456789" FontSize="18" Foreground="#496481" Margin="0,12,0,0" TextWrapping="Wrap"/>
+           </StackPanel>
+           <StackPanel x:Name="DownloadInfo" Grid.Row="1" VerticalAlignment="Center" Visibility="Collapsed">
+            <TextBlock x:Name="Design" FontSize="17" TextWrapping="Wrap"/>
+            <TextBlock Text="下载并导入后即可预览实际字形" Style="{StaticResource Meta}" Margin="0,9,0,0"/>
+           </StackPanel>
+          </Grid>
+         </Grid>
+        </Border>
+        <DockPanel x:Name="PreviewTools" Margin="22,12,17,12">
+         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+          <Button x:Name="EditSample" Style="{StaticResource Quiet}" AutomationProperties.Name="编辑预览文字">
+           <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE70F;" FontSize="14"/><TextBlock Text="编辑文字"/></StackPanel>
+          </Button>
+          <Border Height="14" Width="1" Background="#DFE7F1" Margin="6,0"/>
+          <Button x:Name="ResetSample" Style="{StaticResource Quiet}" ToolTip="重置字号和预览文字" AutomationProperties.Name="重置预览">
+           <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE777;" FontSize="14"/><TextBlock Text="重置"/></StackPanel>
+          </Button>
+         </StackPanel>
+         <StackPanel Orientation="Horizontal">
+          <TextBlock Text="字号" Foreground="#51667F" FontSize="13" VerticalAlignment="Center" Margin="0,0,12,0"/>
+          <Slider x:Name="SizeSlider" Minimum="12" Maximum="72" Value="36" SmallChange="1" LargeChange="4" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" Width="146" Style="{StaticResource SizeControl}" VerticalAlignment="Center" AutomationProperties.Name="预览字号"/>
+          <TextBlock x:Name="SizeLabel" Foreground="#375B82" FontFamily="Segoe UI Semibold" FontSize="13" Margin="12,0,0,0" VerticalAlignment="Center"/>
+         </StackPanel>
+        </DockPanel>
+        <DockPanel x:Name="SourceInfo" Margin="24,10,16,10" Visibility="Collapsed">
+         <Button x:Name="License" DockPanel.Dock="Right" Content="查看字体许可" Style="{StaticResource Quiet}" Margin="5,0,0,0"/>
+         <TextBlock x:Name="SourceText" Style="{StaticResource Meta}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+        </DockPanel>
+       </StackPanel>
+      </Border>
+      <Border x:Name="NoResults" Style="{StaticResource Card}" Visibility="Collapsed" Padding="20,48">
+       <StackPanel HorizontalAlignment="Center">
+        <TextBlock x:Name="NoResultsTitle" TextAlignment="Center" FontSize="19" FontWeight="SemiBold"/>
+        <TextBlock x:Name="NoResultsText" TextAlignment="Center" Margin="0,9,0,18" Style="{StaticResource Meta}" TextWrapping="Wrap"/>
+        <Button x:Name="NoResultsAction" Content="显示全部字体" HorizontalAlignment="Center"/>
+       </StackPanel>
+      </Border>
+      <Border x:Name="VpsHint" Style="{StaticResource Card}" Padding="28,32" Visibility="Collapsed">
+       <StackPanel>
+        <TextBlock Text="连接字体库" FontSize="20" FontWeight="SemiBold"/>
+        <TextBlock x:Name="VpsHintText" Foreground="#51667F" TextWrapping="Wrap" Margin="0,10,0,0"/>
+        <WrapPanel Margin="0,20,0,0">
+         <Button x:Name="VpsHintAction" Style="{StaticResource Primary}" Content="填写字体库地址" Margin="0,0,8,0"/>
+         <Button x:Name="UseBuiltIn" Content="浏览内置字体库"/>
+        </WrapPanel>
+       </StackPanel>
+      </Border>
+      <Grid x:Name="SystemSample" Margin="0,19,0,0">
+       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+       <TextBlock Text="界面对比" FontSize="15" Margin="1,0,0,9" FontWeight="SemiBold"/>
+       <Border x:Name="Comparison" Grid.Row="1" Style="{StaticResource Card}" Padding="19,16">
+        <Grid>
+         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="41"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+         <StackPanel>
+          <DockPanel><TextBlock Style="{StaticResource Meta}" Text="当前" Margin="0,0,10,0"/><TextBlock x:Name="CurrentName" Style="{StaticResource Meta}" TextTrimming="CharacterEllipsis"/></DockPanel>
+          <TextBlock x:Name="CurrentSample" Text="文件　编辑　查看　帮助" FontSize="15" Margin="0,11,0,0" TextTrimming="CharacterEllipsis"/>
+          <TextBlock x:Name="CurrentBody" Text="文档　下载　图片　回收站" FontSize="12" Foreground="#5E728C" Margin="0,6,0,0" FontFamily="{Binding ElementName=CurrentSample, Path=FontFamily}" TextTrimming="CharacterEllipsis"/>
+         </StackPanel>
+         <Border Grid.Column="1" Background="#E2EAF4" Width="1"/>
+         <StackPanel Grid.Column="2">
+          <DockPanel><TextBlock Style="{StaticResource Meta}" Text="预览" Foreground="#336DB1" Margin="0,0,10,0"/><TextBlock x:Name="SelectedName" Style="{StaticResource Meta}" Foreground="#336DB1" TextTrimming="CharacterEllipsis"/></DockPanel>
+          <TextBlock x:Name="MenuSample" Text="文件　编辑　查看　帮助" FontSize="15" Margin="0,11,0,0" TextTrimming="CharacterEllipsis"/>
+          <TextBlock x:Name="BodySample" Text="文档　下载　图片　回收站" FontSize="12" Foreground="#5E728C" Margin="0,6,0,0" TextTrimming="CharacterEllipsis"/>
+         </StackPanel>
         </Grid>
-       </Button>
-       <Button x:Name="AddSource" Content="＋" Width="36" Margin="6,0,0,0" Padding="0" FontSize="20" ToolTip="添加字体源" AutomationProperties.Name="添加字体源"/>
-      </StackPanel>
-      <StackPanel Grid.Column="2" Orientation="Horizontal">
-       <Button x:Name="EditSource" Content="编辑源" Style="{StaticResource Quiet}"/>
-       <Button x:Name="RefreshSource" Content="刷新" Style="{StaticResource Quiet}" Visibility="Collapsed"/>
-      </StackPanel>
-     </Grid>
-     <ScrollViewer x:Name="PreviewArea" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,0,14">
-      <StackPanel>
-       <Border x:Name="PreviewCard" Style="{StaticResource Card}" Padding="24">
-        <StackPanel>
-         <TextBlock x:Name="Section" Text="字体预览" FontSize="12" Foreground="#7C8591"/>
-         <TextBlock x:Name="FamilyTitle" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,6,0,22"/>
-         <StackPanel x:Name="Specimen">
-          <TextBox x:Name="Sample" Text="山川湖海，日月星辰。" FontSize="34" Background="Transparent" BorderThickness="0" Padding="0" TextWrapping="Wrap" AcceptsReturn="True" MaxHeight="130" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="自定义预览文字"/>
-          <TextBlock x:Name="Latin" Text="The quick brown fox  ·  0123456789" FontSize="20" Foreground="#7A8490" Margin="0,14,0,0" TextWrapping="Wrap"/>
-         </StackPanel>
-         <StackPanel x:Name="DownloadInfo" Visibility="Collapsed">
-          <TextBlock x:Name="Design" FontSize="17" TextWrapping="Wrap"/>
-          <TextBlock Text="下载后即可查看实际字形" Foreground="#7B8590" FontSize="12" Margin="0,8,0,0"/>
-         </StackPanel>
-        </StackPanel>
        </Border>
-       <Border x:Name="VpsHint" Style="{StaticResource Card}" Padding="24" Visibility="Collapsed">
-        <StackPanel>
-         <TextBlock Text="连接你的字体库" FontSize="20" FontWeight="SemiBold"/>
-         <TextBlock x:Name="VpsHintText" Foreground="#6E7986" TextWrapping="Wrap" Margin="0,10,0,0"/>
-         <Button x:Name="VpsHintAction" Content="填写字体库地址" HorizontalAlignment="Left" Margin="0,18,0,0"/>
-        </StackPanel>
-       </Border>
-       <Border x:Name="SystemSample" Style="{StaticResource Card}" Margin="0,8,0,0" Padding="20,15">
-        <StackPanel>
-         <TextBlock Text="小字号预览" Foreground="#7B8590" FontSize="12"/>
-         <TextBlock x:Name="MenuSample" Text="文件　 编辑　 查看　 帮助" FontSize="14" Margin="0,9,0,0"/>
-         <TextBlock x:Name="BodySample" Text="文档　 下载　 图片　 回收站" FontSize="12" Foreground="#65717F" Margin="0,7,0,0"/>
-        </StackPanel>
-       </Border>
-       <StackPanel x:Name="SourceInfo" Margin="2,12,0,0" Visibility="Collapsed">
-        <TextBlock x:Name="SourceText" Foreground="#78828F" FontSize="12" TextWrapping="Wrap"/>
-        <Button x:Name="License" Content="查看许可" Style="{StaticResource Quiet}" HorizontalAlignment="Left" Margin="0,5,0,0"/>
-       </StackPanel>
-      </StackPanel>
-     </ScrollViewer>
-     <Border Grid.Row="3" Style="{StaticResource Card}" Padding="20,16" Margin="0,0,0,8">
-      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-       <StackPanel VerticalAlignment="Center"><TextBlock Text="Windows 界面" FontWeight="SemiBold"/>
-        <TextBlock x:Name="Current" FontSize="12" Foreground="#78828E" TextWrapping="Wrap" Margin="0,5,12,0"/>
-       </StackPanel>
-       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-        <Button x:Name="Restore" Content="恢复" ToolTip="恢复首次切换前的界面字体" Margin="0,0,7,0"/>
-        <Button x:Name="Action" Content="应用到系统" Style="{StaticResource Primary}"/>
+      </Grid>
+     </StackPanel>
+    </ScrollViewer>
+    <Border Grid.Row="3" Style="{StaticResource Card}" Padding="18,0">
+     <StackPanel>
+      <DockPanel x:Name="UserRow" Margin="0,14">
+       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+        <Button x:Name="Restore" Content="恢复原字体" Style="{StaticResource Quiet}" ToolTip="恢复首次切换前的界面字体" Margin="0,0,9,0"/>
+        <Button x:Name="Action" Content="应用字体" MinWidth="112" Style="{StaticResource Primary}"/>
         <Button x:Name="CancelDownload" Content="取消" Visibility="Collapsed" Margin="7,0,0,0"/>
        </StackPanel>
-      </Grid>
-     </Border>
-     <Border Grid.Row="4" Style="{StaticResource Card}" Padding="20,16">
-      <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-       <StackPanel>
-        <TextBlock Text="字体高级应用" FontWeight="SemiBold"/>
-        <TextBlock Text="全局替换 · 目标程序字体注入 · 刷新与恢复" Foreground="#78828E" FontSize="12" Margin="0,5,10,0"/>
-        <TextBlock x:Name="EnhancedState" Foreground="#78828E" FontSize="11" Margin="0,5,10,0" TextWrapping="Wrap"/>
+       <TextBlock Text="&#xE77B;" Style="{StaticResource ScopeIcon}"/>
+       <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
+        <TextBlock x:Name="ScopeTitle" Text="当前账户" FontWeight="SemiBold"/>
+        <TextBlock x:Name="Current" Style="{StaticResource Meta}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+        <TextBlock x:Name="OnlineState" Style="{StaticResource Meta}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
        </StackPanel>
-       <WrapPanel Grid.Row="1" Margin="0,12,0,0">
-        <Button x:Name="RestoreEnhanced" Content="恢复映射" Margin="0,0,7,0"/>
-        <Button x:Name="Enhance" Content="全局应用…" ToolTip="配置全局映射、强制替换和执行权限" Margin="0,0,7,0"/>
-        <Button x:Name="TargetProgram" Content="选择目标程序…" ToolTip="选择正在运行的程序，注入字体或恢复控件字体"/>
-       </WrapPanel>
-      </Grid>
-     </Border>
-     <TextBlock x:Name="Status" Grid.Row="5" Foreground="#78828E" FontSize="11" Margin="2,10,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
-    </Grid>
+      </DockPanel>
+      <Border x:Name="GlobalRow" BorderThickness="0,1,0,0" BorderBrush="#E6ECF4" Padding="0,14">
+       <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+         <Button x:Name="RestoreEnhanced" Content="恢复映射" Style="{StaticResource Quiet}" Margin="0,0,9,0"/>
+         <Button x:Name="Enhance" MinWidth="112" Content="全局应用…" ToolTip="设置所有账户的字体映射"/>
+        </StackPanel>
+        <TextBlock Text="&#xE7F4;" Style="{StaticResource ScopeIcon}"/>
+        <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
+         <TextBlock Text="所有账户" FontWeight="SemiBold"/>
+         <TextBlock x:Name="EnhancedState" Style="{StaticResource Meta}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+       </DockPanel>
+      </Border>
+     </StackPanel>
+    </Border>
+    <TextBlock x:Name="Status" Grid.Row="4" Style="{StaticResource Meta}" Margin="2,12,0,0" TextWrapping="Wrap" MaxHeight="48" TextTrimming="CharacterEllipsis" ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}" AutomationProperties.LiveSetting="Polite"/>
    </Grid>
-   <Grid x:Name="SourceOverlay" Grid.RowSpan="2" Panel.ZIndex="100" Visibility="Collapsed" Background="Transparent">
-    <Canvas Background="Transparent"><Border x:Name="SourceMenu" Width="205" Background="#FCFCFD" BorderBrush="#D5D9E0" BorderThickness="1" CornerRadius="6" Padding="4">
-     <Border.Effect><DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity=".13"/></Border.Effect>
+   <Grid x:Name="SourceOverlay" Grid.ColumnSpan="2" Grid.RowSpan="2" Panel.ZIndex="100" Visibility="Collapsed" Background="Transparent">
+    <Canvas Background="Transparent"><Border x:Name="SourceMenu" Width="205" Background="#FCFDFF" BorderBrush="#D5DFEB" BorderThickness="1" CornerRadius="9" Padding="4">
+     <Border.Effect><DropShadowEffect BlurRadius="18" ShadowDepth="3" Opacity=".13"/></Border.Effect>
      <ScrollViewer MaxHeight="264" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="SourceButtons"/></ScrollViewer>
     </Border></Canvas>
    </Grid>
