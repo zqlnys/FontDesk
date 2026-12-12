@@ -43,5 +43,6 @@
    <TextBlock x:Name="Scope" Text="请选择一个程序" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" MinHeight="22"/>
   </DockPanel>
   <TextBlock x:Name="HelpText" TextWrapping="Wrap" Style="{StaticResource Meta}" MinHeight="36" AutomationProperties.LiveSetting="Polite"/>
+  <CheckBox x:Name="Overrides" Margin="0,7,0,0" Content="同时覆盖独立配置" Visibility="Collapsed" ToolTip="同时设置终端配置或语言设置中已有的字体，并备份原值"/>
  </StackPanel>
 </Grid>

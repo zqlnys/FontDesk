@@ -136,6 +136,131 @@ namespace FontDesk
             }
         }
 
+        private static void VerifyScopeOverrides(string profile)
+        {
+            var file = Path.Combine(profile,"overrides.json");
+            var state = Path.Combine(profile,"overrides-backup.json");
+            var wt = new AppFontSettings(file,state,true);
+            string profileA = "{\"name\":\"Primary\",\"guid\":\"one\",\"font\":{\"face\":\"Console\",\"size\":16}}";
+            string profileB = "{\"name\":\"Secondary\",\"font\":{\"face\":\"Other\"}}";
+            string start = "{\"profiles\":{\"list\":[";
+            string end = ", /* preserve */ {\"name\":\"NoFont\"}],\"defaults\":{\"font\":{\"face\":\"Default\"}}}}";
+            string original = start+profileA+","+profileB+end;
+            File.WriteAllText(file,original);
+            Check(wt.Apply("My Font",true)==2,"two explicit Terminal profiles opt into override");
+            string result = File.ReadAllText(file);
+            Check(result==original.Replace("Console","My Font").Replace("Other","My Font").Replace("Default","My Font"),
+                "only the default and explicit Terminal font values change");
+            string reversed = start+profileB+","+profileA+end;
+            File.WriteAllText(file,reversed.Replace("Console","My Font").Replace("Other","My Font").Replace("Default","My Font"));
+            wt.Apply("Second",true);
+            wt.Apply(null);
+            Check(File.ReadAllText(file)==reversed,"profile backups follow stable identities across app reordering and a second change");
+            string codeText = "{\"[go]\":{\"editor.fontFamily\":\"Mono\"}, \"[css][html]\":{\"editor.fontFamily\":\"Sans\"}, \"other\":{\"editor.fontFamily\":\"Keep\"}}";
+            var code = new AppFontSettings(file,state,false);
+            File.WriteAllText(file,codeText);
+            Check(code.Apply("Mixed",true)==2,"VS Code single and grouped language overrides are covered");
+            Check(File.ReadAllText(file).Contains("\"Keep\""),"unrelated nested editor keys are ignored");
+            code.Apply("Default only");
+            Check(File.ReadAllText(file).Contains("\"Mixed\""),"ordinary mode does not replace explicit settings");
+            code.Apply(null);
+            Check(File.ReadAllText(file)==codeText,"restore recovers original language settings and absent default");
+            code.Apply("Mixed",true);
+            string other = File.ReadAllText(file).Replace("\"[go]\":{\"editor.fontFamily\":\"Mixed\"","\"[go]\":{\"editor.fontFamily\":\"External\"");
+            File.WriteAllText(file,other);
+            try { code.Apply(null); throw new Exception("Expected scope conflict"); }
+            catch (IOException) { }
+            Check(File.ReadAllText(file)==other && code.CanRestore,"manual scope conflicts leave the entire file untouched");
+            string web = Path.Combine(profile,"sample-extension");
+            WebFont.Export(web,"My Font");
+            string jsonPath = Path.Combine(web,"manifest.json");
+            File.WriteAllText(jsonPath,File.ReadAllText(jsonPath).Replace("\r\n","\n").Replace("\n","\r\n"));
+            WebFont.Export(web,"新字体");
+            var manifest = File.ReadAllText(Path.Combine(web,"manifest.json"));
+            var css = File.ReadAllText(Path.Combine(web,"font.css"));
+            new System.Web.Script.Serialization.JavaScriptSerializer().DeserializeObject(manifest);
+            Check(Directory.GetFiles(web).Length==2 && !manifest.Contains("\"js\"") && !manifest.Contains("permissions") && manifest.Contains("\"font.css\""),
+                "browser export only ships manifest and CSS");
+            Check(css.Contains("\"新字体\"") && css.Contains("!important") && !css.Contains("My Font") && !css.Contains("\n:not"),
+                "browser export refreshes the same stylesheet");
+            File.WriteAllText(jsonPath,"{}");
+            try { WebFont.Export(web,"Third"); throw new Exception("Expected manifest conflict"); }
+            catch (IOException) { }
+            Check(File.ReadAllText(jsonPath)=="{}" && File.ReadAllText(Path.Combine(web,"font.css"))==css,
+                "export stops if the manifest changed");
+            Check(WebFont.Style("A\"B").Contains("A\\\"B"),"CSS escapes quoted font names");
+        }
+
+        private static void VerifyBatch(MainView view,string directory,string profile)
+        {
+            string config = Path.Combine(profile,"batch.json");
+            string initial = "{\"editor.fontFamily\":\"Fixture\",\"[xml]\":{\"editor.fontFamily\":\"Other\"}}";
+            File.WriteAllText(config,initial);
+            var good = new AppFontSettings(config, Path.Combine(profile,"batch-state.json"),false);
+            var bad = new AppFontSettings(Path.Combine(profile,"missing.json"), Path.Combine(profile,"missing-state.json"),true);
+            view.GetApplications = () => new[]{
+                new AppChoice("code","Visual Studio Code","code","","",good),
+                new AppChoice("wt","Windows Terminal","wt","","",bad),
+                new AppChoice("manual-weixin","微信","weixin.exe","","",null),
+                new AppChoice("manual-openfrp","OpenFrp","OpenFrp.exe","","",null)
+            };
+            var main = view.Window;
+            string face = ((FontItem)((ListBox)main.FindName("FontList")).SelectedItem).Face;
+            bool finished = false;
+            Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(()=>{
+                var dialog = Application.Current.Windows.OfType<Window>().Single(w=>w.Title=="批量应用");
+                var form = (StackPanel)dialog.FindName("Form");
+                var panel = (Grid)((ScrollViewer)form.Children[0]).Content;
+                Settle(350);
+                var global = (CheckBox)panel.FindName("Global");
+                var web = (CheckBox)panel.FindName("Web");
+                var extra = (CheckBox)panel.FindName("Overrides");
+                var apps = (StackPanel)panel.FindName("Apps");
+                Check(global.IsChecked!=true && web.IsChecked!=true && extra.IsChecked!=true && apps.Children.Count==2,
+                    "batch excludes manual entries and leaves administrator, web and extra scopes off by default");
+                var excluded=((TextBlock)panel.FindName("Excluded")).Text;
+                Check(excluded.Contains("微信") && excluded.Contains("OpenFrp"),"identify unadapted WeChat and OpenFrp windows");
+                var selectAll=(Button)panel.FindName("SelectAll");
+                selectAll.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Check(global.IsChecked==true && web.IsChecked==true && extra.IsChecked!=true &&
+                    apps.Children.OfType<CheckBox>().All(box=>box.IsChecked==true),
+                    "all targets do not implicitly request scoped overrides");
+                selectAll.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Check(global.IsChecked==false && web.IsChecked==false && !((Button)dialog.FindName("Accept")).IsEnabled,
+                    "clearing batch selections disables submission");
+                var mode=(Button)panel.FindName("Mode");
+                mode.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Check(!web.IsEnabled && !((CheckBox)apps.Children[0]).IsEnabled,"batch restore requires existing backups");
+                mode.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                foreach (CheckBox box in apps.Children) box.IsChecked=true;
+                web.IsChecked=true; extra.IsChecked=true;
+                Settle(160);
+                Capture(dialog,Path.Combine(directory,"batch.png"));
+                Check(!((CheckBox)panel.FindName("User")).IsChecked.Value && !global.IsChecked.Value,"fixture never requests desktop or global changes");
+                var timer=new DispatcherTimer { Interval=TimeSpan.FromMilliseconds(60) };
+                timer.Tick+=(s,e)=>{
+                    var report=Application.Current.Windows.OfType<Window>().FirstOrDefault(w=>w.Title=="批量应用结果");
+                    if(report==null) return;
+                    timer.Stop(); Settle(260);
+                    var reportForm=(StackPanel)report.FindName("Form");
+                    var result=(Grid)((ScrollViewer)reportForm.Children[0]).Content;
+                    Check(((TextBlock)result.FindName("Caption")).Text.StartsWith("2 / 3") &&
+                        ((StackPanel)result.FindName("Guide")).IsVisible,"separate failure is reported while other scopes succeed");
+                    Capture(report,Path.Combine(directory,"batch-result.png"));
+                    Click(report,"Accept"); finished=true;
+                };
+                timer.Start(); Click(dialog,"Accept");
+            }));
+            Click(main,"BatchApply");
+            for (int i=0;i<60 && !finished;i++) Settle(60);
+            Settle(200);
+            Check(finished && File.ReadAllText(config)==initial.Replace("Fixture",face).Replace("Other",face),
+                "batch writes both default and opted-in scoped font through the UI");
+            good.Apply(null);
+            Check(File.ReadAllText(config)==initial,"batch modifications are compatible with single-app restore");
+            view.GetApplications=AppChoice.Discover;
+        }
+
         private static void VerifyTargetPicker(MainView view, string directory, string profile)
         {
             var primary = view.Window;
@@ -148,7 +273,7 @@ namespace FontDesk
                 new AppChoice("wt","Windows Terminal","终端","\uE756","修改默认配置的终端文字。单独指定过字体的配置优先，建议选择等宽字体。",app),
                 new AppChoice("code","Visual Studio Code","VS Code","\uE943","编辑器字体",new AppFontSettings(file,Path.Combine(profile,"code-backup.json"),false)),
                 new AppChoice("notes","记事本","notepad.exe","\uE737","请手动设置。",null),
-                new AppChoice("edge","Microsoft Edge","msedge.exe","\uE737","请手动设置。",null)
+                new AppChoice("manual-msedge","Microsoft Edge","msedge.exe","\uE737","请手动设置。",null)
             };
             Action<int> open = mode => {
                 Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(()=>{
@@ -164,6 +289,9 @@ namespace FontDesk
                     Check(apps.Items.Count==4 && apps.SelectedIndex<0 && !ok.IsEnabled,"picker starts without an implicit selection");
                     if (mode==0)
                     {
+                        search.Text="msedge"; apps.SelectedIndex=0;
+                        Check(apps.Items.Count==1 && (string)ok.Content=="网页样式…" && !restore.IsVisible,
+                            "browser picker offers web styles without app settings writes");
                         search.Text="notepad"; apps.SelectedIndex=0;
                         Check(apps.Items.Count==1 && (string)ok.Content=="复制字体名" && !restore.IsVisible,"manual applications offer only the font name");
                         search.Text="absent";
@@ -276,6 +404,7 @@ namespace FontDesk
                     window.Close();return 0;
                 }
                 VerifyAppSettings(profile);
+                VerifyScopeOverrides(profile);
                 var list=(ListBox)window.FindName("FontList");
                 Check(list.Items.Count>20 && ((Button)window.FindName("Enhance")).IsEnabled,"local library and enhanced action available");
                 var slider = (Slider)window.FindName("SizeSlider");
@@ -297,6 +426,7 @@ namespace FontDesk
                     "selection updates specimen and comparison");
                 Capture(window,Path.Combine(directory,"local.png"));
                 VerifyTargetPicker(view, directory, profile);
+                VerifyBatch(view, directory, profile);
                 Click(window, "Favorite");
                 Click(window, "FavoritesFilter"); Settle(240);
                 Check(list.Items.Count == 1 && File.ReadAllLines(Path.Combine(profile,"favorites.txt")).Single() == choice.Face,
@@ -339,6 +469,9 @@ namespace FontDesk
                 window.Width=880;window.Height=650;Settle(120);
                 Check(((ScrollViewer)window.FindName("PreviewArea")).ScrollableHeight < 1,"minimum window fits default specimen and comparison");
                 Check(((Button)window.FindName("Enhance")).ActualWidth>0,"compact window keeps application controls");
+                var batch = (Button)window.FindName("BatchApply");
+                var title = (TextBlock)window.FindName("PageTitle");
+                Check(batch.TranslatePoint(new Point(),window).X > title.TranslatePoint(new Point(),window).X + 110,"batch actions clear page heading at minimum width");
                 var picker = (Button)window.FindName("TargetProgram");
                 Check(picker.IsVisible && picker.ActualWidth>100 && picker.TranslatePoint(new Point(),window).X>400,"target action fits at minimum width");
                 string activeBefore = EnhancedFonts.Active;

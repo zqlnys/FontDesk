@@ -16,7 +16,8 @@ namespace FontDesk
         public string Name { get; private set; }
         public string Id { get; private set; }
         public string Glyph { get; private set; }
-        public string ActionLabel { get { return Supported ? "可应用" : "手动设置"; } }
+        public string ActionLabel { get { return Supported ? "可应用" : IsBrowser ? "网页样式" : "手动设置"; } }
+        public bool IsBrowser { get { return Id == "manual-chrome" || Id == "manual-msedge"; } }
         public bool Supported { get { return Settings != null; } }
         internal AppFontSettings Settings { get; private set; }
         internal string Hint { get; private set; }
@@ -83,6 +84,8 @@ namespace FontDesk
                 string label = exe;
                 switch (exe.ToLowerInvariant())
                 {
+                    case "wechat": case "weixin": label = "微信"; break;
+                    case "openfrp": case "openfrp.launcher": label = "OpenFrp"; break;
                     case "notepad": label = "记事本"; break;
                     case "chrome": label = "Google Chrome"; break;
                     case "msedge": label = "Microsoft Edge"; break;
@@ -90,11 +93,16 @@ namespace FontDesk
                     case "explorer": label = "文件资源管理器"; break;
                 }
                 string hint = "字选暂不支持直接更改此程序。可复制字体名，再到程序自己的字体设置中选择。";
+                if (label=="微信" || label=="OpenFrp")
+                    hint = "暂未适配" + (label=="微信" ? "微信聊天文字" : " OpenFrp 界面") +
+                        "的字体设置。全局映射只能影响跟随系统的文字，点击下方按钮只会复制字体名。";
                 if (exe.Equals("explorer",StringComparison.OrdinalIgnoreCase))
                     hint = "文件资源管理器没有独立的字体选项。可在主界面调整当前账户的传统界面字体。";
-                result.Add(new AppChoice("manual-" + exe,label,exe + ".exe","\uE737",hint,null));
+                if (exe.Equals("chrome",StringComparison.OrdinalIgnoreCase) || exe.Equals("msedge",StringComparison.OrdinalIgnoreCase))
+                    hint = "可生成网页样式扩展，手动加载后用于普通网页正文。不会更改标签栏和浏览器菜单。";
+                result.Add(new AppChoice("manual-" + exe.ToLowerInvariant(),label,exe + ".exe","\uE737",hint,null));
             }
-            return result.ToArray();
+            return result.OrderByDescending(x=>x.Supported).ThenByDescending(x=>x.IsBrowser).ToArray();
         }
     }
 
@@ -119,17 +127,19 @@ namespace FontDesk
             var query = (TextBox)panel.FindName("SearchApps");
             var reload = (Button)panel.FindName("Reload");
             var reset = (Button)panel.FindName("RestoreApp");
+            var overrides = (CheckBox)panel.FindName("Overrides");
             var scope = (TextBlock)panel.FindName("Scope");
             var help = (TextBlock)panel.FindName("HelpText");
             var empty = (TextBlock)panel.FindName("Empty");
             var ok = (Button)dialog.FindName("Accept");
             ok.IsDefault = false;
             AppChoice[] choices = new AppChoice[0];
-            bool loading = false;
+            bool loading = false, web = false;
             Action showSelection = () => {
                 var app = apps.SelectedItem as AppChoice;
                 ok.IsEnabled = !loading && app != null;
-                ok.Content = app == null || app.Supported ? "应用到程序" : "复制字体名";
+                ok.Content = app == null || app.Supported ? "应用到程序" : app.IsBrowser ? "网页样式…" : "复制字体名";
+                overrides.Visibility = app != null && app.Supported ? Visibility.Visible : Visibility.Collapsed;
                 reset.Visibility = app != null && app.Supported && app.Settings.CanRestore ? Visibility.Visible : Visibility.Collapsed;
                 reset.IsEnabled = !loading;
                 scope.Text = app == null ? "请选择一个程序" : app.Name;
@@ -168,16 +178,17 @@ namespace FontDesk
                 if (app == null || loading || (restore && !app.Supported)) return;
                 try
                 {
+                    if (app.IsBrowser) { web=true; FinishDialog(dialog,true); return; }
                     if (!app.Supported)
                     {
                         Clipboard.SetText(font.Face);
-                        status.Text = "已复制「" + font.Face + "」。请在 " + app.Name + " 的字体设置中选择。";
+                        status.Text = "已复制「" + font.Face + "」。若 " + app.Name + " 支持自选字体，可在程序中设置。";
                     }
                     else
                     {
-                        app.Settings.Apply(restore ? null : font.Face);
+                        int scopes = app.Settings.Apply(restore ? null : font.Face,!restore && overrides.IsChecked==true);
                         status.Text = (restore ? "已恢复 " + app.Name + " 的原字体设置。" :
-                            "已将 " + app.Name + " 的字体设置为「" + font.Title + "」。") + "若未刷新，请重新打开应用。";
+                            "已将 " + app.Name + " 的字体设置为「" + font.Title + "」。") + (scopes > 0 ? "涉及 " + scopes + " 项独立配置。" : "") + "若未刷新，请重新打开应用。";
                     }
                     FinishDialog(dialog,true);
                 }
@@ -194,13 +205,13 @@ namespace FontDesk
                     apps.SelectedIndex = 0; apps.Focus(); e.Handled = true;
                 }
             };
-            apps.SelectionChanged += (s,e) => showSelection();
+            apps.SelectionChanged += (s,e) => { overrides.IsChecked=false; showSelection(); };
             reload.Click += async (s,e) => await refresh();
             reset.Click += (s,e) => change(true);
             ok.Click += (s,e) => change(false);
             showSelection();
             dialog.Loaded += async (s,e) => { query.Focus(); await refresh(); };
-            dialog.ShowDialog();
+            if (dialog.ShowDialog()==true && web) OpenBatch(true);
         }
     }
 }

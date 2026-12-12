@@ -1,8 +1,8 @@
-# 字选 FontDesk 3.3 预览 2
+# 字选 FontDesk 3.3 预览 3
 
-在 Windows 中浏览、试排、下载和切换字体。可以先用自己的文字对比字形，再决定把字体应用到当前账户还是所有账户。
+在 Windows 中浏览、试排、下载和切换字体。可以先用自己的文字对比字形，再选择桌面、全局映射、应用或网页。
 
-[下载便携压缩包](dist/FontDesk-3.3.0-preview.2.zip) · [下载单文件程序](dist/FontDesk.exe) · [查看 SHA-256](dist/SHA256SUMS.txt)
+[下载便携压缩包](dist/FontDesk-3.3.0-preview.3.zip) · [下载单文件程序](dist/FontDesk.exe) · [查看 SHA-256](dist/SHA256SUMS.txt)
 
 需要 Windows 10 或 11 及 .NET Framework 4.8。退出已打开的字选，解压后运行 FontDesk.exe。新旧版本共享字体源和备份，不能同时运行。程序未进行代码签名。
 
@@ -15,6 +15,25 @@
 - 「界面对比」并排显示当前桌面图标字体和所选字体。点击星标收藏，可在搜索框下方开启「只看收藏」。
 - 窗口使用浅蓝配色与自绘标题栏。最大化、最小化和还原交给 Windows，切换页面和打开字体源菜单遵循系统动画设置。
 
+## 批量应用
+
+在「本机字体」选好字体，点击「批量应用…」。可以逐项勾选，也可以点「全选」。默认选择当前账户和已找到的受支持应用。全局映射、网页样式和「同时覆盖独立配置」默认关闭。「全选」只选择目标，独立配置需要另外开启。
+
+- 开启「同时覆盖独立配置」可一并替换 Windows Terminal 中各配置显式指定的 `font.face`，以及 VS Code 用户设置里单个或组合语言项中的 `editor.fontFamily`。字选会分别保存原值。项目工作区、其他用户配置和旧版终端字段不在范围内。
+- 勾选「所有账户的字体映射」会请求 Windows 管理员授权并发送刷新通知。批量应用使用普通映射，如果此前替换过字体登记，此次会还原这些登记。需要保留高级选项时，请单独使用「全局应用…」。
+- 每项分别报告结果。取消授权或某项写入失败时，其他已选项目仍会继续。已保存设置的应用可能需要重新打开。点击「切换到恢复」可按各自备份还原。
+- 字选暂不直接修改微信聊天文字或 OpenFrp 界面。使用[自带字体](https://learn.microsoft.com/windows/win32/directwrite/custom-font-sets-win10)的程序可能不会跟随 Windows 映射。
+
+## Chrome 和 Edge 网页正文
+
+在「批量应用…」中勾选「Chrome 和 Edge 网页正文」并应用。也可在「选择目标程序…」中点选已打开的浏览器，再点「网页样式…」。
+
+1. 复制结果页显示的目录，默认是 `%LOCALAPPDATA%\FontDesk\WebFont`。其中只有扩展清单和 CSS 样式表。
+2. 在 [Chrome](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world) 的 `chrome://extensions` 或 [Edge](https://learn.microsoft.com/microsoft-edge/extensions-chromium/getting-started/extension-sideloading) 的 `edge://extensions` 打开开发者模式，选择加载已解压的扩展并指定该目录。两个浏览器需要分别加载。
+3. 刷新网页。更换字体后，在浏览器中重新加载扩展再刷新网页。停用或移除「字选 · 网页字体」即可恢复。
+
+扩展会对浏览器允许访问的普通 HTTP 和 HTTPS 网页应用样式，尽量保留代码、图标和输入控件。浏览器菜单、标签栏、内部页面和部分自绘内容不在范围内。字选不会自动安装扩展或改动浏览器配置。
+
 ## 选择目标程序
 
 在「本机字体」选中字体，点击右上角「选择目标程序…」。输入应用名筛选，或点「刷新」重新读取列表。刷新会保留原来选择的程序，列表不会自动选中第一项。
@@ -22,9 +41,10 @@
 | 标记 | 操作 |
 | --- | --- |
 | 可应用 | 在已识别的应用配置中保存字体。再次选择同一应用可点「恢复原字体」 |
+| 网页样式 | 在 Chrome 或 Edge 中使用生成的网页样式扩展 |
 | 手动设置 | 复制所选字体名称，在支持自定义字体的程序内自行选择。字选不会改写这类应用的配置 |
 
-直接设置支持已有默认 `settings.json` 的 [Windows Terminal](https://learn.microsoft.com/windows/terminal/customize-settings/profile-appearance) 和 [Visual Studio Code](https://code.visualstudio.com/docs/configure/settings)。前者调整 `profiles.defaults.font.face`，后者调整 `editor.fontFamily`。应用内更具体的配置可能优先。调整作用于共用该配置的窗口，不涉及进程注入，不会更改系统字体或要求管理员授权。
+直接设置支持已有默认 `settings.json` 的 [Windows Terminal](https://learn.microsoft.com/windows/terminal/customize-settings/profile-appearance) 和 [Visual Studio Code](https://code.visualstudio.com/docs/configure/settings)。前者调整 `profiles.defaults.font.face`，后者调整 `editor.fontFamily`。可选「同时覆盖独立配置」以处理上文列出的独立字体值。调整作用于共用该配置的窗口，不涉及进程注入，不会更改系统字体或要求管理员授权。
 
 程序列表会合并相同名称的窗口，也会列出有可识别设置文件的应用。字选在 `%LOCALAPPDATA%\FontDesk\Applications` 单独保存字体值和恢复所需的记录。其他设置和注释会保留。如果字体已由其他程序改动，字选会停止写入并提示冲突。
 
@@ -75,7 +95,7 @@
 .\package.ps1
 ~~~
 
-以下验证使用独立后台桌面和隔离的测试数据。测试覆盖切换与恢复、预览、收藏、字体源、许可页面、紧凑布局及原生窗口操作。不会写入实际全局字体设置。
+以下验证使用独立后台桌面和隔离的测试数据。测试覆盖批量应用与部分失败、独立配置恢复、网页样式导出、预览、收藏、字体源、许可页面、紧凑布局及原生窗口操作。不会写入实际全局字体设置。
 
 ~~~powershell
 $test = Join-Path $env:TEMP 'FontDesk-verify.exe'

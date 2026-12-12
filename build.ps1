@@ -12,7 +12,7 @@ $arguments = @(
     '/reference:System.Xaml.dll', '/reference:System.Net.Http.dll',
     '/reference:System.Xml.Linq.dll', '/reference:System.Web.Extensions.dll'
 )
-foreach ($name in @('Window.xaml', 'Glass.xaml', 'Dialog.xaml', 'AdvancedFontOptions.xaml', 'TargetPicker.xaml')) {
+foreach ($name in @('Window.xaml', 'Glass.xaml', 'Dialog.xaml', 'AdvancedFontOptions.xaml', 'TargetPicker.xaml', 'Batch.xaml')) {
     $arguments += "/resource:$PSScriptRoot\src\$name,$name"
 }
 foreach ($version in @('NSudo-8.2', 'NSudo-9.0-Preview1')) {
@@ -29,7 +29,8 @@ foreach ($name in @('PresentationFramework', 'PresentationCore', 'WindowsBase'))
 $sourceNames = @(
     'App.cs', 'FontLibrary.cs', 'Catalog.cs', 'SystemFonts.cs', 'VpsCatalog.cs',
     'GlassView.cs', 'SourceMenu.cs', 'WindowMotion.cs', 'EnhancedFonts.cs', 'FluentView.cs', 'SmoothScroll.cs',
-    'FontRegistrations.cs', 'Preview.cs', 'Notices.cs', 'TargetPicker.cs', 'AppFontSettings.cs'
+    'FontRegistrations.cs', 'Preview.cs', 'Notices.cs', 'TargetPicker.cs', 'AppFontSettings.cs',
+    'Batch.cs', 'WebFont.cs'
 )
 $sources = $sourceNames | ForEach-Object { Join-Path $PSScriptRoot "src\$_" }
 if ($Verify) {

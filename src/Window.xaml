@@ -1,5 +1,5 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
- xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="字选 · FontDesk 3.3 预览 2"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="字选 · FontDesk 3.3 预览 3"
  Width="1112" Height="768" MinWidth="880" MinHeight="650" WindowStyle="SingleBorderWindow"
  AllowsTransparency="False" Background="#F6F9FD" WindowStartupLocation="CenterScreen"
  FontFamily="Microsoft YaHei UI" FontSize="14" Foreground="#1F3047"
@@ -76,7 +76,7 @@
      <Button x:Name="Notices" Style="{StaticResource Quiet}" HorizontalAlignment="Left" AutomationProperties.Name="关于与开源许可">
       <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE946;" Style="{StaticResource Icon}" FontSize="14"/><TextBlock Text="关于与许可"/></StackPanel>
      </Button>
-     <TextBlock Text="3.3 预览 2" FontSize="11" Foreground="#637991" Margin="0,0,8,0" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+     <TextBlock Text="3.3 预览 3" FontSize="11" Foreground="#637991" Margin="0,0,8,0" HorizontalAlignment="Right" VerticalAlignment="Center"/>
     </Grid>
    </Grid>
    <Grid x:Name="PageContent" Grid.Row="1" Grid.Column="1" Margin="28,8,28,14">
@@ -84,6 +84,9 @@
     <Grid x:Name="PageHeading" Margin="1,0,0,18">
      <TextBlock x:Name="PageTitle" FontWeight="SemiBold" FontSize="26" VerticalAlignment="Center"/>
      <StackPanel x:Name="LocalActions" HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
+      <Button x:Name="BatchApply" Style="{StaticResource Primary}" AutomationProperties.Name="批量应用" ToolTip="同时设置多个范围，或从备份恢复" Margin="0,0,9,0">
+       <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE8FD;"/><TextBlock Text="批量应用…"/></StackPanel>
+      </Button>
       <Button x:Name="TargetProgram" AutomationProperties.Name="选择目标程序" ToolTip="为单个应用设置字体" Margin="0,0,9,0">
        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE737;"/><TextBlock Text="选择目标程序…"/></StackPanel>
       </Button>

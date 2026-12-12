@@ -14,8 +14,8 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("字选 · Windows 字体切换器")]
 [assembly: AssemblyProduct("字选")]
-[assembly: AssemblyVersion("3.3.0.1")]
-[assembly: AssemblyInformationalVersion("3.3.0-preview.2")]
+[assembly: AssemblyVersion("3.3.0.2")]
+[assembly: AssemblyInformationalVersion("3.3.0-preview.3")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 
 namespace FontDesk
@@ -115,6 +115,8 @@ namespace FontDesk
                 if (dialog.ShowDialog(Window) == true) await Run(() => ImportFiles(dialog.FileNames));
             };
             Element<Button>("License").Click += (s,e) => LicenseDialog();
+            webDirectory = Path.Combine(preferencesDirectory ?? FontLibrary.DataDir, "WebFont");
+            Element<Button>("BatchApply").Click += (s,e) => OpenBatch();
             Element<Button>("TargetProgram").Click += (s,e) => SelectTargetProgram();
             Element<Button>("Enhance").Click += (s,e) => ConfirmEnhancement(false);
             Element<Button>("RestoreEnhanced").Click += (s,e) => ConfirmEnhancement(true);
@@ -259,6 +261,7 @@ namespace FontDesk
             action.Content = online ? (font == null ? "下载并导入" : "在本机中查看") : "应用字体";
             action.IsEnabled = !busy && list.SelectedItem != null;
             restore.IsEnabled = !busy && settings.CanRestore;
+            Element<Button>("BatchApply").IsEnabled = !busy && !online && font != null;
             Element<Button>("TargetProgram").IsEnabled = !busy && !online && font != null;
             Element<Button>("Enhance").IsEnabled = !busy && font != null;
             Element<Button>("RestoreEnhanced").IsEnabled = !busy && canRestoreMappings;
@@ -341,7 +344,7 @@ namespace FontDesk
         }
         private void EnableInputs(bool value)
         {
-            foreach (var n in new[]{"LocalTab","OnlineTab","Import","License","FromLink","SourcePicker","VpsHintAction","UseBuiltIn","Search","FontList","Action","Restore","Enhance","TargetProgram","Favorite","FavoritesFilter","ClearSearch","NoResultsAction","RestoreEnhanced"}) ((UIElement)Window.FindName(n)).IsEnabled = value;
+            foreach (var n in new[]{"LocalTab","OnlineTab","Import","License","FromLink","SourcePicker","VpsHintAction","UseBuiltIn","Search","FontList","Action","Restore","Enhance","BatchApply","TargetProgram","Favorite","FavoritesFilter","ClearSearch","NoResultsAction","RestoreEnhanced"}) ((UIElement)Window.FindName(n)).IsEnabled = value;
         }
         private async Task Act()
         {

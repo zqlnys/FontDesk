@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -29,8 +30,53 @@ namespace FontDesk
             @"\G(?:null|true|false|-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[Ee][-+]?[0-9]+)?)",
             RegexOptions.CultureInvariant);
 
-        internal FontPreference(string source, string[] keys)
+        // Only visit explicit profile/language font keys. Never rewrite
+        // the rest of the settings document or create per-profile values.
+        internal sealed class ScopedValue
         {
+            internal string Key, Value;
+            internal int Start, End;
+        }
+        internal readonly List<ScopedValue> Overrides = new List<ScopedValue>();
+        private readonly bool collect;
+        private void CaptureOverride(int start, string language)
+        {
+            if (text[start] != '{') return;
+            string part = text.Substring(start, index-start);
+            string id = language;
+            var field = new FontPreference(part, language != null ?
+                new[]{"editor.fontFamily"} : new[]{"font","face"});
+            if (field.Value == null) return;
+            if (language == null)
+            {
+                id = new FontPreference(part, new[]{"guid"}).Value;
+                if (String.IsNullOrWhiteSpace(id)) id = new FontPreference(part, new[]{"name"}).Value;
+                if (String.IsNullOrWhiteSpace(id))
+                    throw new InvalidDataException("有独立字体的终端配置缺少标识，未更改设置。");
+            }
+            string key;
+            using (var hash = System.Security.Cryptography.SHA256.Create())
+                key = BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(id))).Replace("-", "");
+            if (Overrides.Any(x=>x.Key == key))
+                throw new InvalidDataException("独立配置的标识重复，未更改设置。");
+            var leaf = field.path[field.Depth-1];
+            Overrides.Add(new ScopedValue { Key=key, Value=field.Value, Start=start+leaf.Value, End=start+leaf.End });
+        }
+
+        internal string ReplaceOverrides(Dictionary<string,string> replacements)
+        {
+            var result = new StringBuilder(text);
+            foreach (var item in Overrides.OrderByDescending(x=>x.Start))
+            {
+                string value;
+                if (replacements.TryGetValue(item.Key,out value) && value != item.Value)
+                    result.Remove(item.Start,item.End-item.Start).Insert(item.Start,json.Serialize(value));
+            }
+            return result.ToString();
+        }
+        internal FontPreference(string source, string[] keys, bool collectOverrides = false)
+        {
+            collect = collectOverrides;
             text = source;
             this.keys = keys;
             path = new Entry[keys.Length];
@@ -92,7 +138,7 @@ namespace FontDesk
             throw Invalid();
         }
 
-        private void ReadOther(int depth)
+        private void ReadOther(int depth, bool profileList = false)
         {
             if (depth > 100) throw Invalid();
             if (Peek == '"') { ReadString(false); return; }
@@ -102,7 +148,10 @@ namespace FontDesk
                 index++; Skip();
                 while (Peek != ']')
                 {
-                    ReadOther(depth+1); Skip();
+                    int start = index;
+                    ReadOther(depth+1);
+                    if (profileList) CaptureOverride(start,null);
+                    Skip();
                     if (Peek == ']') break;
                     if (Peek != ',') throw Invalid();
                     index++; Skip();
@@ -136,7 +185,15 @@ namespace FontDesk
                     else ReadObject(level+1, depth+1);
                     item.End = index;
                 }
-                else ReadOther(depth+1);
+                else
+                {
+                    int offset = index;
+                    bool profiles = collect && level==1 && keys[0]=="profiles" && name=="list";
+                    ReadOther(depth+1,profiles);
+                    if (collect && level==0 && keys[0]=="editor.fontFamily" &&
+                        Regex.IsMatch(name,@"^(?:\[[^\[\]]+\])+$"))
+                        CaptureOverride(offset,name);
+                }
                 Skip();
                 if (Peek == '}') break;
                 if (Peek != ',') throw Invalid();
@@ -188,8 +245,15 @@ namespace FontDesk
 
     internal sealed class AppFontSettings
     {
+        private sealed class SavedScope
+        {
+            public string Original { get; set; }
+            public string Last { get; set; }
+            public string Next { get; set; }
+        }
         private sealed class SavedFont
         {
+            public Dictionary<string,SavedScope> Scopes { get; set; }
             public string Original { get; set; }
             public int Depth { get; set; }
             public string Last { get; set; }
@@ -237,7 +301,7 @@ namespace FontDesk
             finally { FontLibrary.TryDelete(stage); }
         }
 
-        internal void Apply(string face)
+        internal int Apply(string face, bool includeOverrides = false)
         {
             if (face != null && (String.IsNullOrWhiteSpace(face) || face.Length > 255 || face.Any(Char.IsControl)))
                 throw new InvalidDataException("字体名称无效。");
@@ -257,9 +321,42 @@ namespace FontDesk
             if (pref.Value != saved.Last && pref.Value != saved.Next)
                 throw new IOException("应用的字体已被单独修改。字选已保留当前设置，未覆盖它。");
             string next = face ?? saved.Original;
-            if (pref.Value != next)
+            string updated = pref.Value == next ? raw : pref.Change(next, saved.Depth);
+            int affected = 0;
+            if (saved.Scopes == null) saved.Scopes = new Dictionary<string,SavedScope>();
+            if (includeOverrides || (face == null && saved.Scopes.Count > 0))
             {
-                string updated = pref.Change(next, saved.Depth);
+                var config = new FontPreference(updated,keys,true);
+                var edits = new Dictionary<string,string>();
+                foreach (var scope in config.Overrides)
+                {
+                    SavedScope tracked;
+                    if (saved.Scopes.TryGetValue(scope.Key,out tracked))
+                    {
+                        if (tracked == null || tracked.Original == null ||
+                            (scope.Value != tracked.Last && scope.Value != tracked.Next))
+                            throw new IOException("有独立配置已更换字体，已保留该应用的现有设置。");
+                    }
+                    else
+                    {
+                        if (face == null) continue;
+                        tracked = new SavedScope { Original = scope.Value };
+                        saved.Scopes.Add(scope.Key,tracked);
+                    }
+                    tracked.Last = scope.Value;
+                    tracked.Next = face ?? tracked.Original;
+                    edits.Add(scope.Key,tracked.Next);
+                }
+                if (saved.Scopes.Keys.Any(k=>!edits.ContainsKey(k)))
+                    throw new IOException("找不到曾修改的独立配置，已停止写入并保留备份。");
+                affected = edits.Count;
+                updated = config.ReplaceOverrides(edits);
+                var check = new FontPreference(updated,keys,true);
+                if (edits.Any(pair=>!check.Overrides.Any(x=>x.Key==pair.Key && x.Value==pair.Value)))
+                    throw new InvalidDataException("独立字体配置校验失败。");
+            }
+            if (updated != raw)
+            {
                 if (new FontPreference(updated, keys).Value != next) throw new InvalidDataException("字体设置校验失败。");
                 var output = bytes.Take(skip).Concat(Utf8.GetBytes(updated)).ToArray();
                 if (output.Length > SizeLimit) throw new IOException("设置文件过大。");
@@ -277,9 +374,12 @@ namespace FontDesk
                     throw;
                 }
                 saved.Last = next;
+                if (includeOverrides)
+                    foreach (var field in saved.Scopes.Values) field.Last = field.Next;
                 if (face != null) Write(backup, staged, Utf8.GetBytes(json.Serialize(saved)));
             }
             if (face == null) File.Delete(backup);
+            return affected;
         }
     }
 }

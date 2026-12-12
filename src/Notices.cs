@@ -22,7 +22,7 @@ namespace FontDesk
             var form = (StackPanel)dialog.FindName("Form");
             form.Children.Clear();
             form.Children.Add(new TextBlock {
-                Text = "字选  FontDesk    3.3 预览 2", FontSize = 16, FontWeight = FontWeights.SemiBold,
+                Text = "字选  FontDesk    3.3 预览 3", FontSize = 16, FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(0,5,0,7)
             });
             form.Children.Add(new TextBlock {
