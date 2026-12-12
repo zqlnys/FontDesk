@@ -2,7 +2,7 @@
 
 在 Windows 中浏览、试排、下载和切换字体。可以先用自己的文字对比字形，再选择桌面、全局映射、应用或网页。
 
-[下载便携压缩包](dist/FontDesk-3.3.0-preview.3.zip) · [下载单文件程序](dist/FontDesk.exe) · [查看 SHA-256](dist/SHA256SUMS.txt)
+[下载便携压缩包](dist/FontDesk-3.3.0-preview.3.zip) · [下载单文件程序](dist/FontDesk.exe) · [查看 SHA-256](dist/SHA256SUMS.txt) · [功能范围与验证指南](docs/FontDesk-3.3-preview-3.md)
 
 需要 Windows 10 或 11 及 .NET Framework 4.8。退出已打开的字选，解压后运行 FontDesk.exe。新旧版本共享字体源和备份，不能同时运行。程序未进行代码签名。
 
