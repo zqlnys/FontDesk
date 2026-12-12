@@ -9,6 +9,10 @@ if ((Get-FileHash -LiteralPath (Join-Path $PSScriptRoot 'native\ProcessFont.c'))
     throw '进程字体组件与源码校验不一致，请先运行 build-native.ps1。'
 }
 $destinationPath = [IO.Path]::GetFullPath($Destination)
+$nsudo=Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'assets\nsudo\source.json') | ConvertFrom-Json
+if ((Get-FileHash -LiteralPath (Join-Path $PSScriptRoot 'assets\nsudo\NSudoAPI.x64.dll')).Hash.ToLowerInvariant() -ne $nsudo.binarySha256) {
+    throw 'NSudo 组件校验失败。'
+}
 New-Item -ItemType Directory -Force -Path ([IO.Path]::GetDirectoryName($destinationPath)) | Out-Null
 $arguments = @(
     '/nologo', '/target:winexe', '/platform:anycpu', '/optimize+', '/codepage:65001',
@@ -21,6 +25,8 @@ foreach ($name in @('Window.xaml', 'Glass.xaml', 'Dialog.xaml', 'AdvancedFontOpt
     $arguments += "/resource:$PSScriptRoot\src\$name,$name"
 }
 $arguments += "/resource:$PSScriptRoot\assets\native\ProcessFont.x64.dll,ProcessFont.x64.dll"
+$arguments += "/resource:$PSScriptRoot\assets\nsudo\NSudoAPI.x64.dll,NSudoAPI.x64.dll"
+$arguments += "/resource:$PSScriptRoot\assets\nsudo\LICENSE.txt,NSudo.LICENSE"
 foreach ($id in @('zcoolxiaowei', 'mashanzheng', 'notosanssc')) {
     $arguments += "/resource:$PSScriptRoot\assets\licenses\$id\OFL.txt,$id.OFL"
 }
@@ -30,7 +36,7 @@ foreach ($name in @('PresentationFramework', 'PresentationCore', 'WindowsBase'))
 $sourceNames = @(
     'App.cs', 'FontLibrary.cs', 'Catalog.cs', 'SystemFonts.cs', 'VpsCatalog.cs',
     'GlassView.cs', 'SourceMenu.cs', 'WindowMotion.cs', 'EnhancedFonts.cs', 'FluentView.cs', 'SmoothScroll.cs',
-    'FontJobs.cs', 'FontRegistrations.cs', 'ProcessFonts.cs', 'FontDiagnostics.cs'
+    'FontJobs.cs', 'FontRegistrations.cs', 'ProcessFonts.cs', 'FontDiagnostics.cs', 'NSudoRuntime.cs'
 )
 $sources = $sourceNames | ForEach-Object { Join-Path $PSScriptRoot "src\$_" }
 if ($Verify) {

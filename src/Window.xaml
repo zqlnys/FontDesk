@@ -11,7 +11,7 @@
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
      <Border Background="White" Width="16" Height="16" Margin="0,0,9,0"/>
      <TextBlock Text="字选" FontSize="13" VerticalAlignment="Center"/>
-     <TextBlock Text="3.1" FontSize="11" Foreground="#858D98" VerticalAlignment="Center" Margin="8,0,0,0"/>
+     <TextBlock Text="3.2" FontSize="11" Foreground="#858D98" VerticalAlignment="Center" Margin="8,0,0,0"/>
     </StackPanel>
     <StackPanel x:Name="CaptionButtons" HorizontalAlignment="Right" Orientation="Horizontal">
      <Button x:Name="Minimize" Style="{StaticResource CaptionButton}" ToolTip="最小化" AutomationProperties.Name="最小化">
@@ -136,16 +136,17 @@
       </Grid>
      </Border>
      <Border Grid.Row="4" Style="{StaticResource Card}" Padding="20,16">
-      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-       <StackPanel VerticalAlignment="Center">
+      <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+       <StackPanel>
         <TextBlock Text="字体高级应用" FontWeight="SemiBold"/>
-        <TextBlock Text="全局替换 / 指定进程 · 刷新可选" Foreground="#78828E" FontSize="12" Margin="0,5,10,0"/>
+        <TextBlock Text="全局替换 · 目标程序字体注入 · 刷新与恢复" Foreground="#78828E" FontSize="12" Margin="0,5,10,0"/>
         <TextBlock x:Name="EnhancedState" Foreground="#78828E" FontSize="11" Margin="0,5,10,0" TextWrapping="Wrap"/>
        </StackPanel>
-       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+       <WrapPanel Grid.Row="1" Margin="0,12,0,0">
         <Button x:Name="RestoreEnhanced" Content="恢复映射" Margin="0,0,7,0"/>
-        <Button x:Name="Enhance" Content="高级应用…" ToolTip="为兼容的第三方桌面应用配置系统字体替换"/>
-       </StackPanel>
+        <Button x:Name="Enhance" Content="全局应用…" ToolTip="配置全局映射、强制替换和执行权限" Margin="0,0,7,0"/>
+        <Button x:Name="TargetProgram" Content="选择目标程序…" ToolTip="选择正在运行的程序，注入字体或恢复控件字体"/>
+       </WrapPanel>
       </Grid>
      </Border>
      <TextBlock x:Name="Status" Grid.Row="5" Foreground="#78828E" FontSize="11" Margin="2,10,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>

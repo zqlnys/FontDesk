@@ -26,6 +26,7 @@ namespace FontDesk
     {
         public bool Success;
         public string Message;
+        public string Diagnostic;
         public uint Controls;
     }
     internal static class FontJobs
@@ -50,11 +51,15 @@ namespace FontDesk
             string executable=Assembly.GetExecutingAssembly().Location;
             if(!String.IsNullOrEmpty(nsudo))
             {
+                if(nsudo==NSudoRuntime.BuiltIn) job.NSudoLauncher=nsudo;
+                else
+                {
                 if(!File.Exists(nsudo)) throw new IOException("请先选择 NSudoLG.exe 或 NSudoLC.exe。");
                 if(String.Equals(Path.GetFileName(nsudo),"NSudoLG.exe",StringComparison.OrdinalIgnoreCase))
                     nsudo=Path.Combine(Path.GetDirectoryName(nsudo),"NSudoLC.exe");
                 if(!File.Exists(nsudo)) throw new IOException("后台执行需要同目录下的 NSudoLC.exe，请保留完整的 NSudo 发行包。");
                 job.NSudoLauncher=Path.GetFullPath(nsudo);
+                }
             }
             string arguments="--font-job "+Encode(job);
             var info=new ProcessStartInfo(executable,arguments) {UseShellExecute=true,Verb="runas",WindowStyle=ProcessWindowStyle.Hidden};
@@ -174,6 +179,22 @@ namespace FontDesk
         private static FontJobResult ExecuteViaNSudo(FontJob job)
         {
             string launcher=job.NSudoLauncher;
+            if(launcher==NSudoRuntime.BuiltIn)
+            {
+                job.NSudoLauncher=null;
+                string diagnostic;
+                int code=NSudoRuntime.LaunchFontWorker(job,out diagnostic);
+                using(var root=RegistryKey.OpenBaseKey(RegistryHive.LocalMachine,RegistryView.Registry64))
+                using(var key=root.OpenSubKey(ResultKey))
+                {
+                    string json=key==null ? null : key.GetValue(job.Id) as string;
+                    if(json!=null) return new JavaScriptSerializer().Deserialize<FontJobResult>(json);
+                }
+                string message=code==unchecked((int)0x80070005) ?
+                    "系统拒绝 NSudo 取得 SYSTEM/TrustedInstaller 身份（0x80070005）。关闭 NSudo 后可使用管理员权限继续。" :
+                    "NSudo 未返回字体任务结果，HRESULT 0x"+code.ToString("X8")+"。请检查执行权限；若任务尚未结束，请等待后再操作。";
+                return new FontJobResult {Success=false,Message=message,Diagnostic=diagnostic};
+            }
             if(!String.Equals(Path.GetFileName(launcher),"NSudoLC.exe",StringComparison.OrdinalIgnoreCase) || !File.Exists(launcher))
                 throw new IOException("请选择完整 NSudo 发行包中的 NSudoLC.exe。");
             job.NSudoLauncher=null;

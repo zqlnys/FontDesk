@@ -111,6 +111,13 @@ namespace FontDesk
                 }
                 AppContext.SetSwitch("Switch.System.Windows.DoNotScaleForDpiChanges", false);
                 AppContext.SetSwitch("Switch.System.Windows.DoNotUsePresentationDpiCapabilityTier2OrGreater", false);
+                if(args.Length==2 && args[0]=="list-processes")
+                {
+                    var running=ProcessFonts.List();
+                    File.WriteAllText(Path.GetFullPath(args[1]),new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(running));
+                    Check(running.Length>0,"target program enumeration finds current-user window processes");
+                    return 0;
+                }
                 if(args.Length==2 && args[0]=="--font-job")
                 { Entry.Main(args); return Environment.ExitCode; }
                 if(args.Length>=2 && args[0]=="elevation")
@@ -267,6 +274,29 @@ namespace FontDesk
                 Click(window,"Enhance");
                 Settle(180);
                 Check(EnhancedFonts.Active==activeBefore,"cancelled enhancement never changes active mappings");
+                Check(((Button)window.FindName("TargetProgram")).IsEnabled,
+                    "main page exposes a separate target program entry");
+                Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(()=>{
+                    var dialog=Application.Current.Windows.OfType<Window>().Single(w=>w.Title=="字体高级应用");
+                    var form=(StackPanel)dialog.FindName("Form");
+                    var options=(Grid)((ScrollViewer)form.Children[0]).Content;
+                    Check(((RadioButton)options.FindName("ProcessScope")).IsChecked==true &&
+                        ((StackPanel)options.FindName("ProcessPanel")).Visibility==Visibility.Visible,
+                        "target program entry opens the running program selector directly");
+                    Check((string)((Button)dialog.FindName("Accept")).Content=="注入字体" &&
+                        ((TextBlock)options.FindName("ProcessMethod")).Visibility==Visibility.Visible,
+                        "target mode explicitly exposes font injection");
+                    ((CheckBox)options.FindName("RefreshFont")).IsChecked=false;
+                    ((CheckBox)options.FindName("RestoreOperation")).IsChecked=true;
+                    Check((string)((Button)dialog.FindName("Accept")).Content=="恢复",
+                        "target mode retains independent refresh and restore controls");
+                    ((CheckBox)options.FindName("RestoreOperation")).IsChecked=false;
+                    Settle(250);
+                    Capture(dialog,Path.Combine(directory,"process.png"));
+                    Click(dialog,"Back");
+                }));
+                Click(window,"TargetProgram");Settle(180);
+                Check(EnhancedFonts.Active==activeBefore,"cancelled target selection never mutates global mappings");
                 window.Close();
                 return 0;
             }
